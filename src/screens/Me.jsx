@@ -1,0 +1,110 @@
+import { useRef, useState } from 'react';
+import { useStore, setState, getState, DEFAULT_STATE, replaceState } from '../store.js';
+import { ProfileFields, toForm, fromForm } from './Onboarding.jsx';
+import { saveProfile } from '../logic/actions.js';
+import { exportBackup, importBackup } from '../logic/backup.js';
+import { Seg } from '../components/ui.jsx';
+import { say, tagsEngine } from '../tags/TagsStage.jsx';
+
+export default function Me() {
+  const profile = useStore((s) => s.profile);
+  const lastBackup = useStore((s) => s.lastBackup);
+  const sessions = useStore((s) => s.sessions);
+  const [f, setF] = useState(toForm(profile));
+  const [msg, setMsg] = useState('');
+  const fileRef = useRef(null);
+
+  const save = () => {
+    const r = fromForm(f);
+    if (r.error) return setMsg(r.error);
+    const daysChanged = r.profile.days !== profile.days || r.profile.equipment !== profile.equipment;
+    let regenerate = false;
+    if (daysChanged) regenerate = window.confirm('Rebuild your plan to match? (Your history stays.)');
+    saveProfile(r.profile, { regenerate });
+    setMsg('Saved ✓');
+    setTimeout(() => setMsg(''), 2000);
+  };
+
+  const setTags = (patch) => {
+    setState((s) => ({ ...s, profile: { ...s.profile, ...patch } }));
+    if (patch.eyeColor) tagsEngine()?.setEyeColor(patch.eyeColor);
+  };
+
+  const backup = async () => {
+    const r = await exportBackup();
+    if (r.ok) setMsg(r.method === 'share' ? 'Backup shared ✓ (choose “Save to Files” → iCloud Drive)' : 'Backup file downloaded ✓');
+  };
+
+  const restore = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!window.confirm('Restoring replaces everything in the app with the backup. Continue?')) return;
+    const r = await importBackup(file);
+    setMsg(r.ok ? `Restored ✓ (${r.sessions} workouts)` : r.error);
+    if (r.ok && getState().profile) setF(toForm(getState().profile));
+  };
+
+  const days = lastBackup ? Math.floor((Date.now() - new Date(lastBackup)) / 864e5) : null;
+
+  return (
+    <div className="me">
+      <h1 className="title">Me</h1>
+
+      <div className="card">
+        <h3>Gym Bro Tags</h3>
+        <label>Eye color</label>
+        <Seg options={[{ value: 'hazel', label: 'Hazel' }, { value: 'blue', label: 'Blue' }]} value={profile.eyeColor || 'hazel'} onChange={(v) => setTags({ eyeColor: v })} />
+        <label>Personality</label>
+        <Seg
+          options={[{ value: true, label: 'Savage 🤬' }, { value: false, label: 'Clean 😇' }]}
+          value={profile.savage !== false}
+          onChange={(v) => {
+            setTags({ savage: v });
+            setTimeout(() => say(v ? 'Savage mode back on. Let’s fucking go.' : 'Fine. I’ll keep it PG. For now.', { raw: true, reaction: v ? 'flex' : 'thumbsUp' }), 100);
+          }}
+        />
+      </div>
+
+      <div className="card">
+        <h3>Backup</h3>
+        <p className="muted small">
+          Your data lives on this iPhone. Back it up to iCloud Drive: tap the button, then choose <b>Save to Files → iCloud Drive</b>.
+        </p>
+        <p className="small">{lastBackup ? `Last backup: ${days === 0 ? 'today' : `${days} day${days > 1 ? 's' : ''} ago`}` : 'Never backed up.'} · {sessions.length} workouts saved</p>
+        <button className="btn primary wide" onClick={backup}>
+          ☁️ Back up to iCloud
+        </button>
+        <button className="btn ghost wide" onClick={() => fileRef.current?.click()}>
+          Restore from backup file
+        </button>
+        <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={restore} />
+      </div>
+
+      <div className="card">
+        <h3>Profile</h3>
+        <ProfileFields p={f} set={(patch) => setF((x) => ({ ...x, ...patch }))} />
+        <button className="btn primary wide" onClick={save}>
+          Save profile
+        </button>
+      </div>
+
+      {msg && <div className="toast">{msg}</div>}
+
+      <div className="card">
+        <h3>About</h3>
+        <p className="small muted">
+          Gym Bro Tags v1.0. Free and open source (MIT). Exercise library: Free Exercise DB (public domain). 3D: three.js. Calorie targets are estimates, not medical advice.
+        </p>
+        <button
+          className="btn ghost wide danger-text"
+          onClick={() => {
+            if (window.confirm('Erase ALL data (workouts, weigh-ins, plan)? Back up first!') && window.confirm('Really erase everything?')) replaceState({ ...DEFAULT_STATE });
+          }}
+        >
+          Erase all data
+        </button>
+      </div>
+    </div>
+  );
+}

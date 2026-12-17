@@ -1,0 +1,278 @@
+import { useEffect, useState } from 'react';
+import { useStore } from '../store.js';
+import { useUI } from '../App.jsx';
+import { getExercise, isBodyweight } from '../data/exercises.js';
+import { lastPerformance, suggest, formatSets, doneSets, sessionVolume, sessionSetCount } from '../logic/progression.js';
+import { activeOps, finishWorkout, discardWorkout } from '../logic/actions.js';
+import { say } from '../tags/TagsStage.jsx';
+import { Sheet } from '../components/ui.jsx';
+
+function useElapsed(startedAt) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const s = Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+export default function Workout() {
+  const ui = useUI();
+  const active = useStore((s) => s.active);
+  const sessions = useStore((s) => s.sessions);
+  const mode = useStore((s) => s.profile?.equipment || 'gym');
+  const elapsed = useElapsed(active?.startedAt || Date.now());
+
+  if (!active) return null;
+
+  const finish = () => {
+    const anyDone = active.items.some((it) => doneSets(it).length);
+    if (!anyDone) {
+      if (window.confirm('No sets checked off. Discard this workout?')) discardWorkout();
+      return;
+    }
+    const unfinished = active.items.reduce((n, it) => n + it.sets.filter((s) => !s.done).length, 0);
+    if (unfinished && !window.confirm(`${unfinished} set${unfinished > 1 ? 's' : ''} not checked off. Finish anyway? (Unchecked sets won’t be saved.)`)) return;
+    const sess = finishWorkout();
+    if (sess) {
+      ui.setSummary(sess);
+      setTimeout(() => say('workoutDone'), 300);
+    }
+  };
+
+  const checkSet = (it, idx, set) => {
+    const ex = getExercise(it.exId);
+    const nowDone = !set.done;
+    let r = set.r;
+    if (nowDone && (r === '' || r == null)) {
+      const last = lastPerformance(sessions, it.exId);
+      r = String(suggest(it.exId, last, it).reps || it.repMax);
+    }
+    activeOps.setField(it.uid, idx, { done: nowDone, r });
+    if (!nowDone) return;
+    const last = lastPerformance(sessions, it.exId);
+    const prev = last?.sets?.[idx] || last?.sets?.at(-1);
+    const w = Number(set.w) || 0, reps = Number(r) || 0;
+    let kind = 'setDone';
+    if (prev && (w > (Number(prev.w) || 0) || (w === (Number(prev.w) || 0) && reps > (Number(prev.r) || 0)))) kind = 'setBeatLast';
+    else if (!(ex.unit === 'sec' || ex.unit === 'min') && reps < it.repMin) kind = 'setMissed';
+    if (kind !== 'setDone' || Math.random() < 0.45) say(kind);
+  };
+
+  const total = active.items.reduce((n, it) => n + it.sets.length, 0);
+  const done = active.items.reduce((n, it) => n + it.sets.filter((s) => s.done).length, 0);
+
+  return (
+    <div className="workout">
+      <header className="workout-head">
+        <button className="btn ghost small" onClick={ui.hideWorkout}>
+          ⌄ Hide
+        </button>
+        <div className="wh-mid">
+          <b>{active.title}</b>
+          <span className="muted small">
+            ⏱ {elapsed} · {done}/{total} sets
+          </span>
+        </div>
+        <button className="btn primary small" onClick={finish}>
+          Finish
+        </button>
+      </header>
+      <div className="progress-line">
+        <div style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
+      </div>
+      <div className="workout-inner">
+        {active.note && <p className="muted small">{active.note}</p>}
+        {active.items.map((it) => (
+          <ExerciseCard key={it.uid} it={it} sessions={sessions} mode={mode} active={active} onCheck={checkSet} />
+        ))}
+        <button className="btn ghost wide" onClick={() => ui.openPicker({ mode, onPick: (exId) => activeOps.addItem(exId) })}>
+          + Add exercise
+        </button>
+        <button
+          className="btn ghost wide danger-text"
+          onClick={() => {
+            if (window.confirm('Discard this whole workout? Nothing will be saved.')) discardWorkout();
+          }}
+        >
+          Discard workout
+        </button>
+        <div style={{ height: 120 }} />
+      </div>
+    </div>
+  );
+}
+
+
+export function Summary({ summary, onDone }) {
+  return (
+    <div className="workout">
+      <div className="workout-inner summary">
+        <h1 className="brand">
+          DONE. <span>💪</span>
+        </h1>
+        <h2>{summary.title}</h2>
+        <div className="stats">
+          <div className="stat">
+            <div className="stat-num">{summary.minutes}</div>
+            <div className="stat-lbl">minutes</div>
+          </div>
+          <div className="stat">
+            <div className="stat-num">{sessionSetCount(summary)}</div>
+            <div className="stat-lbl">sets</div>
+          </div>
+          <div className="stat">
+            <div className="stat-num">{Math.round(sessionVolume(summary)).toLocaleString()}</div>
+            <div className="stat-lbl">lb moved</div>
+          </div>
+        </div>
+        <ul className="sum-list">
+          {summary.items.map((it, i) => {
+            const ex = getExercise(it.exId);
+            return (
+              <li key={i}>
+                <b>{ex.name}</b>
+                <span>{formatSets(it.sets, ex)}</span>
+              </li>
+            );
+          })}
+        </ul>
+        <button className="btn primary big" onClick={onDone}>
+          Back to Home
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function ExerciseCard({ it, sessions, mode, active, onCheck }) {
+  const ui = useUI();
+  const ex = getExercise(it.exId);
+  const last = lastPerformance(sessions, it.exId);
+  const sug = suggest(it.exId, last, it);
+  const timed = ex.unit === 'sec' || ex.unit === 'min';
+  const bw = isBodyweight(ex);
+  const repLabel = ex.unit === 'sec' ? 'sec' : ex.unit === 'min' ? 'min' : 'reps';
+  const [swapAsk, setSwapAsk] = useState(null);
+  const target = it.repMin === it.repMax ? `${it.repMin}` : `${it.repMin}–${it.repMax}`;
+
+  const doSwap = (newId) => {
+    if (active.dayId && it.planUid) setSwapAsk(newId);
+    else {
+      activeOps.swap(it.uid, newId, false);
+      say('swap');
+    }
+  };
+
+  return (
+    <section className="ex-card">
+      <div className="ex-card-head">
+        <button className="link" onClick={() => ui.openExercise(it.exId)}>
+          <h3>{ex.name}</h3>
+        </button>
+        <div className="ex-actions">
+          <button className="icon-btn demo" onClick={() => ui.openExercise(it.exId)} aria-label="How to">
+            {ex.demo ? '▶' : 'ⓘ'}
+          </button>
+          <button className="icon-btn" onClick={() => ui.openSwap({ exId: it.exId, mode, onPick: doSwap })} aria-label="Swap exercise">
+            ⇄
+          </button>
+          <button
+            className="icon-btn"
+            onClick={() => {
+              if (window.confirm(`Remove ${ex.name} from this workout?`)) activeOps.removeItem(it.uid);
+            }}
+            aria-label="Remove exercise"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+      <div className="ex-meta">
+        <span>
+          Target {target} {repLabel}
+        </span>
+        {it.note && <span>· {it.note}</span>}
+      </div>
+      <div className="last-box">
+        <div>
+          <span className="muted">Last time:</span> {last ? <b>{formatSets(last.sets, ex)}</b> : <span className="muted">no history yet</span>}
+        </div>
+        <div className="sug">💡 {sug.text}</div>
+      </div>
+      <div className="set-grid">
+        <span className="sg-h">Set</span>
+        <span className="sg-h">{bw ? '+lb' : 'lb'}</span>
+        <span className="sg-h">{repLabel}</span>
+        <span className="sg-h" />
+        {it.sets.map((s, i) => (
+          <SetRow key={i} i={i} s={s} it={it} sug={sug} timed={timed} bwEx={bw} onCheck={onCheck} />
+        ))}
+      </div>
+      <div className="row-btns">
+        <button className="btn ghost small" onClick={() => activeOps.addSet(it.uid)}>
+          + Set
+        </button>
+        {it.sets.length > 1 && (
+          <button className="btn ghost small" onClick={() => activeOps.removeSet(it.uid, it.sets.length - 1)}>
+            − Set
+          </button>
+        )}
+      </div>
+
+      <Sheet open={!!swapAsk} onClose={() => setSwapAsk(null)} title="Swap for…">
+        <p>
+          Swap <b>{ex.name}</b> → <b>{swapAsk && getExercise(swapAsk).name}</b>
+        </p>
+        <button
+          className="btn primary wide"
+          onClick={() => {
+            activeOps.swap(it.uid, swapAsk, false);
+            setSwapAsk(null);
+            say('swap');
+          }}
+        >
+          Just today
+        </button>
+        <button
+          className="btn wide"
+          onClick={() => {
+            activeOps.swap(it.uid, swapAsk, true);
+            setSwapAsk(null);
+            say('swap');
+          }}
+        >
+          Today + update my plan
+        </button>
+      </Sheet>
+    </section>
+  );
+}
+
+function SetRow({ i, s, it, sug, timed, bwEx, onCheck }) {
+  return (
+    <>
+      <span className={`sg-n ${s.done ? 'done' : ''}`}>{i + 1}</span>
+      <input
+        className="sg-in"
+        inputMode="decimal"
+        placeholder={sug.weight !== '' && sug.weight != null ? String(sug.weight) : timed || bwEx ? '—' : 'lb'}
+        value={s.w}
+        onChange={(e) => activeOps.setField(it.uid, i, { w: e.target.value.replace(/[^0-9.]/g, '') })}
+        aria-label={`Set ${i + 1} weight`}
+      />
+      <input
+        className="sg-in"
+        inputMode="numeric"
+        placeholder={String(sug.reps || it.repMax)}
+        value={s.r}
+        onChange={(e) => activeOps.setField(it.uid, i, { r: e.target.value.replace(/[^0-9]/g, '') })}
+        aria-label={`Set ${i + 1} reps`}
+      />
+      <button className={`check ${s.done ? 'on' : ''}`} onClick={() => onCheck(it, i, s)} aria-label={`Complete set ${i + 1}`}>
+        ✓
+      </button>
+    </>
+  );
+}
