@@ -5,8 +5,8 @@ savage 3D gym-bro coach, **Gym Bro Tags**, who flexes, roasts you, and demos exe
 
 ## What it does
 
-- **Exercise library:** 960+ exercises (gym + bodyweight + cardio + mobility), searchable by muscle and equipment.
-- **55+ 3D form demos:** Tags performs the core lifts on loop, with form tips and common mistakes.
+- **Exercise library:** 950+ exercises (gym + bodyweight + cardio + mobility), searchable by muscle and equipment.
+- **57 exercises with 3D form demos:** Tags performs them on loop, with form tips and common mistakes.
 - **Plans built for an athletic look:** 4-Day Athletic Split, 3-Day Full Body, or 3-Day Bodyweight, about 45 min each.
   Switch programs any time, reshuffle exercises, or edit any day (swap, add, remove, reorder, sets × reps).
 - **Focus workouts:** abs only, arms, legs, chest, back, shoulders, full body, Quick 20, in gym or bodyweight mode.
