@@ -1,8 +1,10 @@
-// One shared Three.js renderer for the whole app. The canvas is moved between
-// containers (home hero, corner dock, demo player) so only one WebGL context exists.
+// One shared 2D canvas for the whole app. The canvas is moved between containers
+// (home hero, corner dock, demo player). Poses are solved on a 3D skeleton (three.js math only,
+// no WebGL) and drawn as a flat cartoon by draw2d.js.
 import * as THREE from 'three';
 import { buildTags } from './avatar.js';
 import { buildProps } from './props.js';
+import { createDrawer } from './draw2d.js';
 import { CLIPS, REACTIONS, IDLE } from './clips.js';
 import { expand, BASE } from './pose.js';
 export { expand, BASE };
@@ -82,133 +84,20 @@ export function getEngine() {
   return E;
 }
 
-function makeGlowTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d');
-  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grd.addColorStop(0, 'rgba(255,214,90,0.95)');
-  grd.addColorStop(0.35, 'rgba(232,185,35,0.45)');
-  grd.addColorStop(1, 'rgba(232,185,35,0)');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, 128, 128);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-function buildGym() {
-  const g = new THREE.Group();
-  const floorTex = (() => {
-    const c = document.createElement('canvas');
-    c.width = c.height = 256;
-    const x = c.getContext('2d');
-    x.fillStyle = '#1b1c1f';
-    x.fillRect(0, 0, 256, 256);
-    x.strokeStyle = '#26272b';
-    x.lineWidth = 3;
-    for (let i = 0; i <= 256; i += 64) {
-      x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 256); x.stroke();
-      x.beginPath(); x.moveTo(0, i); x.lineTo(256, i); x.stroke();
-    }
-    const t = new THREE.CanvasTexture(c);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(6, 6);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  })();
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 48), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.95 }));
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
-  g.add(floor);
-  const wallMat = new THREE.MeshStandardMaterial({ color: '#232428', roughness: 1 });
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), wallMat);
-  wall.position.set(0, 3, -3);
-  wall.receiveShadow = true;
-  g.add(wall);
-  // gold stripe & rack silhouettes
-  const stripe = new THREE.Mesh(new THREE.PlaneGeometry(14, 0.08), new THREE.MeshBasicMaterial({ color: '#e8b923' }));
-  stripe.position.set(0, 1.6, -2.99);
-  g.add(stripe);
-  const rackMat = new THREE.MeshStandardMaterial({ color: '#2e3036', roughness: 0.7, metalness: 0.3 });
-  for (const x of [-2.6, -1.7, 1.7, 2.6]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.4, 0.08), rackMat);
-    post.position.set(x, 1.2, -2.6);
-    g.add(post);
-  }
-  for (const x of [-2.15, 2.15]) {
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.3, 10), rackMat);
-    bar.rotation.z = Math.PI / 2;
-    bar.position.set(x, 1.45, -2.55);
-    g.add(bar);
-    for (const s of [-0.5, 0.5]) {
-      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 20), rackMat);
-      plate.rotation.z = Math.PI / 2;
-      plate.position.set(x + s, 1.45, -2.55);
-      g.add(plate);
-    }
-  }
-  return g;
-}
-
 function createEngine() {
   const canvas = document.createElement('canvas');
   canvas.className = 'tags-canvas';
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-  const scene = new THREE.Scene();
+  const ctx = canvas.getContext('2d');
   const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 50);
-
-  scene.add(new THREE.HemisphereLight('#fff6e8', '#2a2420', 1.1));
-  const key = new THREE.DirectionalLight('#ffffff', 2.2);
-  key.position.set(2.5, 4, 3);
-  key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
-  key.shadow.camera.left = -2.5; key.shadow.camera.right = 2.5;
-  key.shadow.camera.top = 3; key.shadow.camera.bottom = -1;
-  key.shadow.bias = -0.0005;
-  scene.add(key);
-  const rim = new THREE.DirectionalLight('#ffcf5a', 1.6);
-  rim.position.set(-3, 2.5, -2.5);
-  scene.add(rim);
-  const fill = new THREE.DirectionalLight('#cfe0ff', 0.5);
-  fill.position.set(-2, 1, 3);
-  scene.add(fill);
-
-  const gym = buildGym();
-  scene.add(gym);
-  const shadowCatcher = new THREE.Mesh(new THREE.CircleGeometry(2.5, 32), new THREE.ShadowMaterial({ opacity: 0.35 }));
-  shadowCatcher.rotation.x = -Math.PI / 2;
-  shadowCatcher.position.y = 0.001;
-  shadowCatcher.receiveShadow = true;
-  scene.add(shadowCatcher);
-
-  const tags = buildTags({ eyeColor: 'hazel' });
-  scene.add(tags.root);
+  const tags = buildTags();
   const J = tags.joints;
-
   const props = buildProps();
-  for (const v of Object.values(props)) (Array.isArray(v) ? v : [v]).forEach((o) => scene.add(o));
-
-  // Gold aura
-  const glowTex = makeGlowTexture();
-  const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
-  aura.scale.set(2.2, 2.6, 1);
-  aura.position.set(0, 1.0, -0.4);
-  scene.add(aura);
+  const drawer = createDrawer({ joints: J, props, camera });
+  const size = { w: 1, h: 1, dpr: 1 };
+  let eyeColor = 'hazel';
   const sparks = [];
   for (let i = 0; i < 28; i++) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
-    s.scale.setScalar(0.08);
-    s.userData = { a: Math.random() * Math.PI * 2, r: 0.35 + Math.random() * 0.35, y: Math.random() * 1.9, sp: 0.4 + Math.random() * 0.8 };
-    scene.add(s);
-    sparks.push(s);
+    sparks.push({ a: Math.random() * Math.PI * 2, r: 0.35 + Math.random() * 0.35, y: Math.random() * 1.9, sp: 0.4 + Math.random() * 0.8, pos: new THREE.Vector3(), alpha: 0 });
   }
 
   // ---------- state ----------
@@ -396,10 +285,8 @@ function createEngine() {
       props.cableTower.children[1].position.y = anchor.y;
       const line = props.cableLine;
       line.visible = true;
-      const v = mid.clone().sub(anchor);
-      line.position.copy(anchor).add(v.clone().multiplyScalar(0.5));
-      line.scale.set(1, v.length(), 1);
-      line.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.normalize());
+      line.userData.a = anchor.clone();
+      line.userData.b = mid.clone();
       props.cableHandle.visible = true;
       props.cableHandle.position.copy(mid);
     }
@@ -409,15 +296,14 @@ function createEngine() {
       const top = new THREE.Vector3(0, 0.95 + Math.cos(ang) * r, Math.sin(ang) * 0.55);
       top.y = Math.max(0.01, top.y);
       const curve = new THREE.CatmullRomCurve3([lh, lh.clone().lerp(top, 0.6).setX(0.35), top, rh.clone().lerp(top, 0.6).setX(-0.35), rh]);
-      props.jumprope.geometry.dispose();
-      props.jumprope.geometry = new THREE.TubeGeometry(curve, 30, 0.006, 5, false);
+      props.jumprope.userData.pts = curve.getPoints(30);
       props.jumprope.visible = true;
     }
   }
 
   // ---------- camera framing ----------
   const CAMS = {
-    hero: { pos: [0.2, 1.3, 4.6], target: [-0.62, 1.0, 0], fov: 31 },
+    hero: { pos: [0.15, 1.25, 4.0], target: [-0.55, 1.0, 0], fov: 31 },
     dock: { pos: [0.35, 1.5, 2.1], target: [0, 1.38, 0], fov: 28 },
     demo: { pos: [1.9, 1.35, 3.6], target: [0, 0.85, 0], fov: 34 },
   };
@@ -430,20 +316,37 @@ function createEngine() {
   }
 
   // ---------- face ----------
+  const face = { blink: 1, mouth: 'smirk', brows: [0, 0], eye: 'hazel' };
   function updateFace(dt, clip) {
     st.blinkT -= dt;
     let eyeScale = 1;
     if (st.blinkT < 0.12) eyeScale = Math.abs(st.blinkT - 0.06) / 0.06;
     if (st.blinkT <= 0) st.blinkT = 2 + Math.random() * 3.5;
-    J.eyes.forEach((e) => (e.scale.y = Math.max(0.08, eyeScale)));
+    face.blink = Math.max(0.08, eyeScale);
     let mouth = clip.face || st.mouth;
     if (st.talkT > 0) {
       st.talkT -= dt;
       mouth = Math.floor(st.talkT * 9) % 2 ? 'grin' : 'smile';
     }
-    tags.setMouth(mouth);
-    const brow = clip.brows || [0, 0];
-    tags.setBrows(brow[0], brow[1]);
+    face.mouth = mouth;
+    face.brows = clip.brows || [0, 0];
+    face.eye = eyeColor;
+  }
+
+  function updateSparks(dt) {
+    for (const u of sparks) {
+      u.y += u.sp * dt;
+      if (u.y > 2.1) u.y = 0;
+      u.a += dt * 0.8;
+      u.pos.set(Math.cos(u.a) * u.r + J.hips.position.x, u.y, Math.sin(u.a) * u.r * 0.6 - 0.1);
+      u.alpha = (1 - u.y / 2.1) * 0.9;
+    }
+  }
+
+  function paint() {
+    const { w, h, dpr } = size;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawer.draw(ctx, { w, h, gym: st.mode !== 'dock', face, aura: st.aura, sparks, time: performance.now() });
   }
 
   // ---------- main loop ----------
@@ -491,16 +394,7 @@ function createEngine() {
     // aura
     const wantAura = clip.aura ? 1 : 0;
     st.aura += (wantAura - st.aura) * Math.min(1, dt * 4);
-    aura.material.opacity = st.aura * (0.55 + Math.sin(performance.now() / 180) * 0.1);
-    aura.position.set(J.hips.position.x, J.hips.position.y + 0.15, J.hips.position.z - 0.35);
-    for (const s of sparks) {
-      const u = s.userData;
-      u.y += u.sp * dt;
-      if (u.y > 2.1) u.y = 0;
-      u.a += dt * 0.8;
-      s.position.set(Math.cos(u.a) * u.r + J.hips.position.x, u.y, Math.sin(u.a) * u.r * 0.6 - 0.1);
-      s.material.opacity = st.aura * (1 - u.y / 2.1) * 0.9;
-    }
+    updateSparks(dt);
 
     // camera
     const k = Math.min(1, dt * 3);
@@ -511,7 +405,7 @@ function createEngine() {
     camera.fov = camT.fov;
     camera.updateProjectionMatrix();
     camera.lookAt(camT.target);
-    renderer.render(scene, camera);
+    paint();
   }
 
   function addArr(a = [0, 0, 0], b) {
@@ -529,18 +423,17 @@ function createEngine() {
     if (!st.host) return;
     const r = st.host.getBoundingClientRect();
     const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
-    renderer.setSize(w, h, false);
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    size.w = w; size.h = h; size.dpr = dpr;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    if (st.running && (st.paused || document.hidden)) paint();
   }
   const ro = new ResizeObserver(resize);
-
-  function applyModeScene() {
-    const showGym = st.mode !== 'dock';
-    gym.visible = showGym;
-    shadowCatcher.visible = !showGym;
-    scene.background = null;
-  }
 
   canvas.addEventListener('pointerdown', () => st.tapHandlers.forEach((f) => f()));
 
@@ -569,7 +462,6 @@ function createEngine() {
     },
     setMode(mode, snap) {
       st.mode = mode;
-      applyModeScene();
       const c = mode === 'demo' && st.clip.cam ? st.clip.cam : CAMS[mode] || CAMS.hero;
       setCamGoal(c, snap);
     },
@@ -599,7 +491,8 @@ function createEngine() {
       st.talkT = seconds;
     },
     setEyeColor(c) {
-      tags.setEyeColor(c);
+      eyeColor = c === 'blue' ? 'blue' : 'hazel';
+      face.eye = eyeColor;
     },
     onTap(fn) {
       st.tapHandlers.add(fn);
@@ -625,13 +518,14 @@ function createEngine() {
       applyPose(pose);
       updateProps(clip, st.frozen ? st.frozen.t : 0);
       updateFace(0, clip);
-      aura.material.opacity = clip.aura ? 0.6 : 0;
-      sparks.forEach((s) => (s.material.opacity = clip.aura ? 0.6 : 0));
+      st.aura = clip.aura ? 1 : 0;
+      updateSparks(0);
       camera.position.copy(camGoal.pos);
       camera.fov = camGoal.fov;
       camera.updateProjectionMatrix();
       camera.lookAt(camGoal.target);
-      renderer.render(scene, camera);
+      camT = { pos: camGoal.pos.clone(), target: camGoal.target.clone(), fov: camGoal.fov };
+      paint();
     },
   };
   return api;

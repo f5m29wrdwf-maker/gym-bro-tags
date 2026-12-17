@@ -1,12 +1,12 @@
 # Gym Bro Tags 💪
 
 A free, open-source workout app for iPhone (installed from Safari to your Home Screen), with a
-savage 3D gym-bro coach, **Gym Bro Tags**, who flexes, roasts you, and demos exercises.
+savage 2D cartoon gym-bro coach, **Gym Bro Tags**, who flexes, roasts you, and demos exercises.
 
 ## What it does
 
 - **Exercise library:** 950+ exercises (gym + bodyweight + cardio + mobility), searchable by muscle and equipment.
-- **57 exercises with 3D form demos:** Tags performs them on loop, with form tips and common mistakes.
+- **57 exercises with animated form demos:** Tags performs them on loop, with form tips and common mistakes.
 - **Plans built for an athletic look:** 4-Day Athletic Split, 3-Day Full Body, or 3-Day Bodyweight, about 45 min each.
   Switch programs any time, reshuffle exercises, or edit any day (swap, add, remove, reorder, sets × reps).
 - **Focus workouts:** abs only, arms, legs, chest, back, shoulders, full body, Quick 20, in gym or bodyweight mode.
@@ -39,7 +39,7 @@ npm run build    # production build in dist/
 
 ### Project layout
 
-- `src/tags/`: the 3D character (`avatar.js`), props, the animation engine with IK (`engine.js`), and all clips (`clips.js`)
+- `src/tags/`: the cartoon renderer (`draw2d.js`), skeleton (`avatar.js`), props, the animation engine with IK (`engine.js`), and all clips (`clips.js`)
 - `src/data/`: curated core exercises with form cues (`core.js`) and the Free Exercise DB library
 - `src/logic/`: plan generator, progression suggestions, nutrition, Tags's quips, backup
 - `src/screens/`: the UI (React)
@@ -52,7 +52,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`. One-time setup: in the re
 ## Credits
 
 - Exercise data: [Free Exercise DB](https://github.com/yuhonas/free-exercise-db) (public domain, Unlicense)
-- 3D: [three.js](https://threejs.org) (MIT)
+- Pose math: [three.js](https://threejs.org) (MIT)
 - Calorie targets are estimates (Mifflin-St Jeor), not medical advice.
 
 MIT licensed.

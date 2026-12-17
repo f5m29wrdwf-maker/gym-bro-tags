@@ -3,7 +3,7 @@ import { getEngine } from './engine.js';
 import { quip } from '../logic/quips.js';
 import { getState } from '../store.js';
 
-// ---- engine access (WebGL can fail on very old devices; then Tags is text-only) ----
+// ---- engine access (if the canvas fails, Tags is text-only) ----
 let engine = null;
 let engineFailed = false;
 export function tagsEngine() {
