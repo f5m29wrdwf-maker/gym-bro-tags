@@ -5,6 +5,7 @@ import { saveProfile } from '../logic/actions.js';
 import { exportBackup, importBackup } from '../logic/backup.js';
 import { Seg } from '../components/ui.jsx';
 import { say, tagsEngine } from '../tags/TagsStage.jsx';
+import { usePhotoPack, importPhotoPack, removePhotoPack } from '../tags/photoPack.js';
 
 export default function Me() {
   const profile = useStore((s) => s.profile);
@@ -13,6 +14,18 @@ export default function Me() {
   const [f, setF] = useState(toForm(profile));
   const [msg, setMsg] = useState('');
   const fileRef = useRef(null);
+  const packRef = useRef(null);
+  const pack = usePhotoPack();
+
+  const loadPack = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const r = await importPhotoPack(file);
+    setMsg(r.ok ? `Tags photos loaded ✓ (${r.count} poses)` : r.error);
+    if (r.ok) setTimeout(() => say('Now THAT’S the guy. Look at these arms.', { raw: true, reaction: 'flex' }), 300);
+    setTimeout(() => setMsg(''), 3000);
+  };
 
   const save = () => {
     const r = fromForm(f);
@@ -53,7 +66,27 @@ export default function Me() {
 
       <div className="card">
         <h3>Gym Bro Tags</h3>
-        <label>Eye color</label>
+        <label>Tags’s look</label>
+        <p className="muted small">
+          {pack
+            ? `Using your photo pack (${Object.keys(pack.poses).length} poses). The photos are stored only on this phone. Exercise demos still use the drawn Tags.`
+            : 'Load your Tags photo pack file to make Tags look like you. It stays on this phone only and is never uploaded.'}
+        </p>
+        <button className="btn ghost wide" onClick={() => packRef.current?.click()}>
+          📸 {pack ? 'Replace photo pack' : 'Load photo pack'}
+        </button>
+        {pack && (
+          <button
+            className="btn ghost wide danger-text"
+            onClick={() => {
+              if (window.confirm('Remove the Tags photos from this phone?')) removePhotoPack();
+            }}
+          >
+            Remove photo pack
+          </button>
+        )}
+        <input ref={packRef} type="file" accept="application/json,.json" hidden onChange={loadPack} />
+        <label>Eye color (drawn Tags)</label>
         <Seg options={[{ value: 'hazel', label: 'Hazel' }, { value: 'blue', label: 'Blue' }]} value={profile.eyeColor || 'hazel'} onChange={(v) => setTags({ eyeColor: v })} />
         <label>Personality</label>
         <Seg
@@ -94,7 +127,7 @@ export default function Me() {
       <div className="card">
         <h3>About</h3>
         <p className="small muted">
-          Gym Bro Tags v1.0. Free and open source (MIT). Exercise library: Free Exercise DB (public domain). 3D: three.js. Calorie targets are estimates, not medical advice.
+          Gym Bro Tags v1.0. Free and open source (MIT). Exercise library: Free Exercise DB (public domain). Pose math: three.js. Calorie targets are estimates, not medical advice.
         </p>
         <button
           className="btn ghost wide danger-text"

@@ -132,3 +132,14 @@ describe('backup', () => {
     expect(validateBackup({ app: 'other' })).toBeTruthy();
   });
 });
+
+import { validatePack } from '../src/tags/photoPack.js';
+describe('photo pack', () => {
+  it('accepts a valid pack and rejects others', () => {
+    const ok = { kind: 'gym-bro-tags-pack', version: 1, poses: { flex: { src: 'data:image/webp;base64,AAAA', w: 10, h: 20 } } };
+    expect(validatePack(ok)).toBe(null);
+    expect(validatePack({ version: 1 })).toMatch(/isn’t a Tags photo pack/);
+    expect(validatePack({ ...ok, poses: { thumbsUp: ok.poses.flex } })).toMatch(/main pose/);
+    expect(validatePack({ ...ok, poses: { flex: ok.poses.flex, dance: ok.poses.flex } })).toMatch(/Unknown pose/);
+  });
+});

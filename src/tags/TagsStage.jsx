@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { getEngine } from './engine.js';
 import { quip } from '../logic/quips.js';
 import { getState } from '../store.js';
+import { loadPhotoPack, usePhotoPack, usePhotoPose, photoReact } from './photoPack.js';
+
+if (typeof window !== 'undefined') loadPhotoPack();
 
 // ---- engine access (if the canvas fails, Tags is text-only) ----
 let engine = null;
@@ -35,6 +38,7 @@ export function say(kindOrText, { raw = false, reaction, ms } = {}) {
     emit();
   }, ms || Math.max(3200, q.text.length * 70));
   emit();
+  if (reaction || q.reaction) photoReact(reaction || q.reaction);
   const e = tagsEngine();
   if (e) {
     if (reaction || q.reaction) e.react(reaction || q.reaction);
@@ -68,7 +72,69 @@ function activate() {
   else e.stopDemo();
 }
 
-export function TagsStage({ mode = 'hero', demo = null, className = '', showBubble = true, bubbleSide = 'top', onTap }) {
+// Where the photo version of Tags sits in each kind of stage:
+// body = how many stage-heights tall his whole body is, head = head top (fraction of height), x = head center (fraction of width)
+const PHOTO_LAYOUT = {
+  hero: { body: 1.45, head: 0.07, x: 0.7 },
+  dock: { body: 2.5, head: 0.07, x: 0.5 },
+};
+
+function PhotoTags({ pack, mode, onTap }) {
+  const ref = useRef(null);
+  const pose = usePhotoPose();
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const L = PHOTO_LAYOUT[mode] || PHOTO_LAYOUT.hero;
+  const s = (size.h * L.body) / pack.ref;
+  const current = pack.poses[pose.name] ? pose.name : 'flex';
+  return (
+    <div ref={ref} className="tags-photo" onClick={() => (onTap ? onTap() : say('poke'))}>
+      {size.h > 0 &&
+        Object.entries(pack.poses).map(([name, p]) => (
+          <img
+            key={name}
+            src={p.url}
+            alt={name === current ? 'Gym Bro Tags' : ''}
+            draggable={false}
+            className={`tags-pose${name === current ? ' on' : ''}${name === current && pose.id ? ' bump' : ''}`}
+            style={{
+              width: p.w * s,
+              height: p.h * s,
+              left: L.x * size.w - p.hx * p.w * s,
+              top: L.head * size.h - p.top * s,
+              transformOrigin: `${p.hx * 100}% ${((p.top + pack.ref * 0.9) / p.h) * 100}%`,
+            }}
+          />
+        ))}
+    </div>
+  );
+}
+
+export function TagsStage(props) {
+  const pack = usePhotoPack();
+  const b = useBubble();
+  const { mode = 'hero', className = '', showBubble = true, bubbleSide = 'top', onTap } = props;
+  if (pack && (mode === 'hero' || mode === 'dock')) {
+    return (
+      <div className={`tags-stage tags-${mode} tags-photo-stage ${className}`}>
+        <PhotoTags pack={pack} mode={mode} onTap={onTap} />
+        {showBubble && b && (
+          <div key={b.id} className={`bubble bubble-${bubbleSide}`} onClick={hush}>
+            {b.text}
+          </div>
+        )}
+      </div>
+    );
+  }
+  return <DrawnTagsStage {...props} />;
+}
+
+function DrawnTagsStage({ mode = 'hero', demo = null, className = '', showBubble = true, bubbleSide = 'top', onTap }) {
   const ref = useRef(null);
   const b = useBubble();
   const [failed] = useState(() => !tagsEngine());

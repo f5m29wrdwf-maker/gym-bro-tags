@@ -225,3 +225,15 @@ select { margin: 8px 0; appearance: none; }
 @keyframes up { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 .sheet-wrap.out { display: none; }
+
+/* Photo version of Tags (owner's private photo pack) */
+.tags-photo { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tags-hero .tags-photo { background: radial-gradient(ellipse at 70% 45%, rgba(232, 185, 35, 0.22), transparent 60%), linear-gradient(180deg, #1c1912, #0d0d0f); }
+.tags-photo::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: linear-gradient(transparent, rgba(10, 10, 12, 0.85)); pointer-events: none; }
+.tags-dock .tags-photo::after { display: none; }
+.tags-pose { position: absolute; max-width: none; opacity: 0; transition: opacity 0.22s ease; user-select: none; -webkit-user-select: none; pointer-events: none; }
+.tags-pose.on { opacity: 1; animation: tags-breathe 3.2s ease-in-out infinite; }
+.tags-pose.on.bump { animation: tags-bump 0.45s cubic-bezier(0.2, 1.5, 0.5, 1), tags-breathe 3.2s ease-in-out 0.45s infinite; }
+@keyframes tags-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.012) translateY(-0.4%); } }
+@keyframes tags-bump { 0% { transform: scale(0.96); } 60% { transform: scale(1.03); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .tags-pose.on, .tags-pose.on.bump { animation: none; } }
