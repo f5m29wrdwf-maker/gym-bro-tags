@@ -6,6 +6,7 @@ import { lastPerformance, suggest, formatSets, doneSets, sessionVolume, sessionS
 import { activeOps, finishWorkout, discardWorkout, lastBurner, burnerVerdict } from '../logic/actions.js';
 import { BURNER_MUSCLES, burnerOptions } from '../logic/plan.js';
 import { say } from '../tags/TagsStage.jsx';
+import { mrsCameo, hasMrsPack } from '../tags/mrsPack.js';
 import { Sheet } from '../components/ui.jsx';
 
 function useElapsed(startedAt) {
@@ -42,6 +43,7 @@ export default function Workout() {
     if (sess) {
       ui.setSummary(sess);
       setTimeout(() => say('workoutDone'), 300);
+      setTimeout(() => mrsCameo('done'), 2800); // Mrs. Tags always shows up after a finished workout
     }
   };
 
@@ -61,6 +63,11 @@ export default function Workout() {
     let kind = 'setDone';
     if (prev && (w > (Number(prev.w) || 0) || (w === (Number(prev.w) || 0) && reps > (Number(prev.r) || 0)))) kind = 'setBeatLast';
     else if (!(ex.unit === 'sec' || ex.unit === 'min') && reps < it.repMin) kind = 'setMissed';
+    // Mrs. Tags pops in after about 1 in 3 completed sets
+    if (hasMrsPack() && Math.random() < 1 / 3) {
+      setTimeout(() => mrsCameo('set'), 250);
+      return;
+    }
     if (kind !== 'setDone' || Math.random() < 0.45) say(kind);
   };
 

@@ -301,3 +301,25 @@ select { margin: 8px 0; appearance: none; }
 .do-pics { flex: 0 1 auto; }
 .do-pic-main { aspect-ratio: 3 / 2; flex: 0 1 auto; max-height: 40vh; }
 .do-pics + .do-coach { flex: 1 1 auto; }
+
+/* Mrs. Tags cameo */
+.mrs-cameo { position: fixed; left: 0; right: 0; bottom: 0; height: min(58vh, 560px); z-index: 88; overflow: visible; cursor: pointer; animation: mc-in 0.3s ease-out; -webkit-tap-highlight-color: transparent; }
+.mrs-cameo.out { opacity: 0; transform: translateY(30px); transition: opacity 0.3s, transform 0.3s; }
+@keyframes mc-in { from { opacity: 0; } }
+.mc-fade { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, transparent, rgba(30, 8, 20, 0.75) 35%, rgba(12, 8, 12, 0.95)); }
+.mc-tags, .mc-her { position: absolute; max-width: none; user-select: none; -webkit-user-select: none; pointer-events: none; }
+.mc-tags { z-index: 2; animation: mc-tags-in 0.45s cubic-bezier(0.2, 1, 0.4, 1); }
+.mc-her { z-index: 3; animation: mc-her-in 0.6s cubic-bezier(0.2, 1.1, 0.4, 1); }
+.mc-her.behind { z-index: 1; }
+.mc-her.kiss { animation: mc-her-in 0.6s cubic-bezier(0.2, 1.1, 0.4, 1), mc-lean 0.5s ease-in-out 0.6s 2 alternate; transform-origin: 70% 100%; }
+@keyframes mc-tags-in { from { transform: translateX(60px); opacity: 0; } }
+@keyframes mc-her-in { from { transform: translateX(-70vw); } }
+@keyframes mc-lean { to { transform: translateX(4px) rotate(1.2deg); } }
+.mc-kiss { position: absolute; z-index: 4; width: 0; height: 0; pointer-events: none; }
+.mc-mwah { position: absolute; left: -64px; top: -42px; font-weight: 900; font-size: 18px; color: #ff4f9a; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); opacity: 0; animation: mc-mwah 1.6s ease-out 0.55s forwards; transform: rotate(-12deg); }
+@keyframes mc-mwah { 15% { opacity: 1; transform: rotate(-12deg) scale(1.25); } 70% { opacity: 1; } to { opacity: 0; transform: rotate(-12deg) translateY(-14px); } }
+.mc-heart { position: absolute; left: -10px; top: -12px; font-size: 22px; opacity: 0; animation: mc-heart 1.9s ease-out forwards; }
+@keyframes mc-heart { 0% { opacity: 0; transform: translate(0, 0) scale(0.4); } 20% { opacity: 1; transform: translate(calc(var(--dx) * 0.4), -20px) scale(1.1); } to { opacity: 0; transform: translate(var(--dx), -130px) scale(0.9); } }
+.mc-bubble { position: absolute; z-index: 5; width: 240px; background: #ff5fa2; color: #fff; font-weight: 800; font-size: 15px; line-height: 1.3; padding: 10px 14px; border-radius: 18px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); animation: pop 0.3s cubic-bezier(0.2, 1.4, 0.5, 1) 0.35s both; }
+.mc-name { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; opacity: 0.85; margin-bottom: 2px; }
+@media (prefers-reduced-motion: reduce) { .mc-her, .mc-tags, .mc-her.kiss, .mc-heart, .mc-mwah { animation: none; opacity: 1; } }

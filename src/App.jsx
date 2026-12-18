@@ -13,6 +13,7 @@ import SwapSheet from './screens/SwapSheet.jsx';
 import PreviewSheet from './screens/PreviewSheet.jsx';
 import PickerSheet from './screens/PickerSheet.jsx';
 import DemoOverlay from './screens/DemoOverlay.jsx';
+import { MrsCameo } from './tags/MrsCameo.jsx';
 
 const UI = createContext(null);
 export const useUI = () => useContext(UI);
@@ -123,6 +124,7 @@ export default function App() {
           setExercise({ exId, ctx: {} });
         }}
       />
+      <MrsCameo />
       {sheetOpen ? <div className="sheet-lock" /> : null}
     </UI.Provider>
   );

@@ -6,6 +6,7 @@ import { exportBackup, importBackup } from '../logic/backup.js';
 import { Seg } from '../components/ui.jsx';
 import { say, tagsEngine } from '../tags/TagsStage.jsx';
 import { usePhotoPack, importPhotoPack, removePhotoPack } from '../tags/photoPack.js';
+import { useMrsPack, importMrsPack, removeMrsPack, mrsCameo } from '../tags/mrsPack.js';
 
 export default function Me() {
   const profile = useStore((s) => s.profile);
@@ -16,6 +17,18 @@ export default function Me() {
   const fileRef = useRef(null);
   const packRef = useRef(null);
   const pack = usePhotoPack();
+  const mrsRef = useRef(null);
+  const mrs = useMrsPack();
+
+  const loadMrs = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const r = await importMrsPack(file);
+    setMsg(r.ok ? `Mrs. Tags loaded ✓ (${r.count} poses)` : r.error);
+    if (r.ok) setTimeout(() => mrsCameo('hello'), 400);
+    setTimeout(() => setMsg(''), 3000);
+  };
 
   const loadPack = async (e) => {
     const file = e.target.files?.[0];
@@ -86,6 +99,31 @@ export default function Me() {
           </button>
         )}
         <input ref={packRef} type="file" accept="application/json,.json" hidden onChange={loadPack} />
+        <label>Mrs. Tags</label>
+        <p className="muted small">
+          {mrs
+            ? `Mrs. Tags is here (${Object.keys(mrs.poses).length} poses). She pops in after every workout and after about 1 in 3 sets. Her photos are stored only on this phone.`
+            : 'Load the Mrs. Tags pack to have her pop in after workouts and sets. It stays on this phone only and is never uploaded.'}
+        </p>
+        <button className="btn ghost wide" onClick={() => mrsRef.current?.click()}>
+          💋 {mrs ? 'Replace Mrs. Tags pack' : 'Load Mrs. Tags pack'}
+        </button>
+        {mrs && (
+          <>
+            <button className="btn ghost wide" onClick={() => mrsCameo('hello')}>
+              👋 Preview Mrs. Tags
+            </button>
+            <button
+              className="btn ghost wide danger-text"
+              onClick={() => {
+                if (window.confirm('Remove Mrs. Tags’s photos from this phone?')) removeMrsPack();
+              }}
+            >
+              Remove Mrs. Tags
+            </button>
+          </>
+        )}
+        <input ref={mrsRef} type="file" accept="application/json,.json" hidden onChange={loadMrs} />
         <label>Eye color (drawn Tags)</label>
         <Seg options={[{ value: 'hazel', label: 'Hazel' }, { value: 'blue', label: 'Blue' }]} value={profile.eyeColor || 'hazel'} onChange={(v) => setTags({ eyeColor: v })} />
         <label>Personality</label>
@@ -127,7 +165,7 @@ export default function Me() {
       <div className="card">
         <h3>About</h3>
         <p className="small muted">
-          Gym Bro Tags v1.5 (updated {typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev'}). Free and open source (MIT). Exercise library: Free Exercise DB (public domain). Pose math: three.js. Calorie targets are estimates, not medical advice.
+          Gym Bro Tags v1.6 (updated {typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev'}). Free and open source (MIT). Exercise library: Free Exercise DB (public domain). Pose math: three.js. Calorie targets are estimates, not medical advice.
         </p>
         <button
           className="btn ghost wide danger-text"
