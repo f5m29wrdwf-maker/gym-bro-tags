@@ -127,7 +127,7 @@ export default function Me() {
       <div className="card">
         <h3>About</h3>
         <p className="small muted">
-          Gym Bro Tags v1.0. Free and open source (MIT). Exercise library: Free Exercise DB (public domain). Pose math: three.js. Calorie targets are estimates, not medical advice.
+          Gym Bro Tags v1.2 (updated {typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev'}). Free and open source (MIT). Exercise library: Free Exercise DB (public domain). Pose math: three.js. Calorie targets are estimates, not medical advice.
         </p>
         <button
           className="btn ghost wide danger-text"

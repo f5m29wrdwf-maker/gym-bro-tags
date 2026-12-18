@@ -44,7 +44,7 @@ export default function DemoOverlay({ exId, onClose }) {
       if (gesture.current.move(e.touches[0].clientY)) e.preventDefault(); // stop Safari from scrolling/cancelling
     };
     const te = (e) => gesture.current.end(e.changedTouches[0]?.clientY);
-    const tc = () => gesture.current.end();
+    const tc = () => gesture.current.cancel();
     el.addEventListener('touchstart', ts, { passive: true });
     el.addEventListener('touchmove', tm, { passive: false });
     el.addEventListener('touchend', te);
@@ -105,10 +105,20 @@ export default function DemoOverlay({ exId, onClose }) {
     const d = y - drag.current.y0;
     const v = d / Math.max(1, performance.now() - drag.current.t);
     drag.current = null;
-    if (Math.abs(d) > 90 || (Math.abs(d) > 30 && Math.abs(v) > 0.5)) close(d < 0 ? -1 : 1);
+    if (Math.abs(d) > 70 || (Math.abs(d) > 25 && Math.abs(v) > 0.4)) close(d < 0 ? -1 : 1);
     else setDy(0);
   };
-  gesture.current = { start, move, end };
+  // iOS cancels the touch when the system grabs the swipe (e.g. pulling down from the
+  // top edge opens Notification Center). Count that as a swipe instead of snapping back.
+  const cancel = () => {
+    const g = drag.current;
+    if (!g) return;
+    const d = g.y - g.y0;
+    drag.current = null;
+    if (g.y0 < window.innerHeight * 0.25 || Math.abs(d) > 15) close(d < 0 ? -1 : 1);
+    else setDy(0);
+  };
+  gesture.current = { start, move, end, cancel };
 
   const isMouse = (e) => e.pointerType === 'mouse';
   const onDown = (e) => isMouse(e) && start(e.clientY);
@@ -122,6 +132,7 @@ export default function DemoOverlay({ exId, onClose }) {
     move(e.clientY);
   };
   const onUp = (e) => isMouse(e) && end(e.clientY);
+  const onCancel = (e) => isMouse(e) && cancel();
 
   const tip = tips[i];
   const k = KIND[tip.k];
@@ -146,7 +157,7 @@ export default function DemoOverlay({ exId, onClose }) {
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
-      onPointerCancel={onUp}
+      onPointerCancel={onCancel}
       onClickCapture={(e) => {
         if (moved.current) {
           e.stopPropagation();
@@ -196,7 +207,7 @@ export default function DemoOverlay({ exId, onClose }) {
           </span>
         </button>
       </div>
-      <div className="do-hint">Swipe up or down to close</div>
+      <div className="do-hint">Swipe up or down anywhere to close</div>
     </div>
   );
 }
