@@ -237,3 +237,48 @@ select { margin: 8px 0; appearance: none; }
 @keyframes tags-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.012) translateY(-0.4%); } }
 @keyframes tags-bump { 0% { transform: scale(0.96); } 60% { transform: scale(1.03); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .tags-pose.on, .tags-pose.on.bump { animation: none; } }
+
+/* Full-screen demo pop-up */
+.demo-overlay { position: fixed; inset: 0; z-index: 95; background: radial-gradient(ellipse at 50% 30%, #241f12, #0b0b0d 70%); display: flex; flex-direction: column; padding: calc(var(--safe-t) + 6px) 14px calc(var(--safe-b) + 10px); touch-action: none; user-select: none; -webkit-user-select: none; animation: do-in 0.26s cubic-bezier(0.2, 1, 0.4, 1); }
+@keyframes do-in { from { transform: translateY(40px); opacity: 0; } }
+.do-head { display: flex; align-items: center; gap: 10px; padding: 10px 0 6px; position: relative; }
+.do-grab { position: absolute; left: 50%; top: 0; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: #444; }
+.do-head h2 { flex: 1; font-size: 21px; font-weight: 900; line-height: 1.15; }
+.do-x { flex: none; width: 42px; height: 42px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 20px; font-weight: 800; }
+.do-demo { flex: 1 1 52%; min-height: 0; position: relative; margin: 0 -14px; }
+.do-stage { position: absolute; inset: 0; height: auto; }
+.do-nodemo { text-align: center; margin: 4px 0 0; }
+.do-coach { flex: 0 0 auto; display: flex; align-items: flex-end; gap: 10px; min-height: 30vh; position: relative; }
+.do-coach.big { flex: 1 1 auto; }
+.do-tags { flex: 0 0 40%; align-self: stretch; position: relative; min-height: 30vh; }
+.do-coach-stage { position: absolute; inset: 0; height: auto; border-radius: 20px; overflow: hidden; }
+.do-tags-badge { position: absolute; left: 10%; bottom: 10px; width: 76px; height: 76px; border-radius: 50%; font-size: 38px; background: radial-gradient(circle at 50% 40%, #2a2410, #121214 70%); border: 1px solid rgba(232, 185, 35, 0.5); }
+.do-bubble { flex: 1; align-self: center; position: relative; background: #fff; color: #111; text-align: left; border-radius: 18px; padding: 12px 14px; display: grid; gap: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); margin-bottom: 18px; max-height: 44vh; overflow: hidden; }
+.do-bubble::after { content: ''; position: absolute; left: -7px; bottom: 26px; width: 16px; height: 16px; background: #fff; transform: rotate(45deg); }
+.do-bubble-k { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.6px; color: #8a6a00; }
+.do-bubble-t { font-size: 17px; font-weight: 700; line-height: 1.3; animation: pop 0.22s ease-out; }
+.do-bubble-more { font-size: 12px; color: #777; font-weight: 700; }
+.do-hint { text-align: center; color: var(--muted); font-size: 12px; padding-top: 6px; }
+.demo-tag { border: 0; }
+
+/* Burner */
+.ex-card.burner { border-color: rgba(255, 110, 40, 0.55); background: linear-gradient(160deg, rgba(255, 90, 30, 0.12), var(--card) 60%); }
+.burner-muscles { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.burner-muscles .chip { padding: 6px 11px; font-size: 13px; }
+.burner-clock { width: 100%; margin: 10px 0; padding: 16px; border-radius: 14px; font-size: 20px; font-weight: 900; background: #ff6a2a; color: #141414; }
+.burner-clock.running { background: #fff; color: #d9480f; font-variant-numeric: tabular-nums; }
+.burner-clock.done { background: var(--gold); }
+.burner-log { display: flex; gap: 8px; }
+.burner-log .sg-in { flex: 1; min-width: 0; }
+.burner-log .btn { flex: none; }
+.burner-done { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+.burner-sum { margin: 4px 0 14px; }
+
+/* Train: tap a day to look ahead */
+.day-open { display: block; width: 100%; text-align: left; padding: 0; background: none; color: inherit; }
+.view-hint { display: block; margin-top: 8px; color: var(--gold); font-weight: 800; font-size: 13px; }
+.ex-main small.sug { color: var(--gold2); }
+.size-seg button { font-size: 13px; }
+.do-coach.big { align-items: flex-end; }
+.do-coach.big .do-tags { align-self: flex-end; flex-basis: 44%; height: 46vh; min-height: 0; }
+.do-coach.big .do-bubble { align-self: flex-start; margin-top: 8vh; }

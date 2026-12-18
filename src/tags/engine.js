@@ -435,7 +435,7 @@ function createEngine() {
   }
   const ro = new ResizeObserver(resize);
 
-  canvas.addEventListener('pointerdown', () => st.tapHandlers.forEach((f) => f()));
+  canvas.addEventListener('click', () => st.tapHandlers.forEach((f) => f()));
 
   const api = {
     canvas,

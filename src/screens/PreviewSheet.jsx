@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Sheet } from '../components/ui.jsx';
 import { useUI } from '../App.jsx';
-import { useStore } from '../store.js';
+import { useStore, getState } from '../store.js';
 import { getExercise } from '../data/exercises.js';
 import { lastPerformance, formatSets } from '../logic/progression.js';
-import { buildFocus, targetText, uid } from '../logic/plan.js';
+import { buildFocus, lastFocusIds, targetText, uid } from '../logic/plan.js';
 import { startWorkout } from '../logic/actions.js';
 import { say } from '../tags/TagsStage.jsx';
 
@@ -15,23 +15,36 @@ export default function PreviewSheet({ data, onClose }) {
   const mode = useStore((s) => s.profile?.equipment || 'gym');
   const [items, setItems] = useState([]);
   const [eq, setEq] = useState(mode);
+  const [size, setSize] = useState('quick'); // body-part workouts always open on Quick
+  const [built, setBuilt] = useState(null); // title/note of the current focus build
 
   useEffect(() => {
     if (data) {
       setItems(data.items.map((it) => ({ ...it })));
-      setEq(mode);
+      setEq(data.equip || mode);
+      setSize(data.size || 'quick');
+      setBuilt(null);
     }
   }, [data]);
 
   if (!data) return <Sheet open={false} />;
 
-  const reshuffle = (m = eq) => {
-    const f = buildFocus(data.group, m);
-    if (f) setItems(f.items);
+  const isFocus = data.kind === 'focus';
+  const sizable = isFocus && data.group !== 'quick';
+  const reshuffle = (m = eq, sz = size) => {
+    const f = buildFocus(data.group, m, { size: sz, avoid: lastFocusIds(sessions, data.group) });
+    if (f) {
+      setItems(f.items);
+      setBuilt({ title: f.title, note: f.note });
+    }
   };
+  const title = built?.title || data.title;
+  const note = built ? built.note : data.note;
+  const equip = isFocus ? eq : data.equip || (data.kind === 'cardio' ? 'gym' : getState().plan?.mode || mode);
+  const burner = data.kind === 'plan' || (sizable && size === 'full');
 
   const start = () => {
-    startWorkout({ title: data.title + (data.kind === 'focus' && eq === 'bodyweight' && !data.title.includes('Bodyweight') ? ' (Bodyweight)' : ''), items, dayId: data.dayId || null, note: data.note, kind: data.kind });
+    startWorkout({ title, items, dayId: data.dayId || null, note, kind: data.kind, group: data.group || null, equip, burner });
     onClose();
     ui.showWorkout();
     setTimeout(() => say(data.group === 'abs' ? 'abs' : data.kind === 'cardio' ? 'cardio' : 'workoutStart'), 500);
@@ -41,7 +54,7 @@ export default function PreviewSheet({ data, onClose }) {
     <Sheet
       open={!!data}
       onClose={onClose}
-      title={data.title}
+      title={title}
       full
       footer={
         <button className="btn primary big" onClick={start} disabled={!items.length}>
@@ -49,8 +62,28 @@ export default function PreviewSheet({ data, onClose }) {
         </button>
       }
     >
-      {data.note && <p className="muted">{data.note}</p>}
-      {data.kind === 'focus' && (
+      {note && <p className="muted">{note}</p>}
+      {sizable && (
+        <div className="seg size-seg">
+          {[
+            ['quick', 'Quick · 4 exercises · 15–20 min'],
+            ['full', 'Full · ~45 min'],
+          ].map(([v, label]) => (
+            <button
+              key={v}
+              className={size === v ? 'on' : ''}
+              onClick={() => {
+                if (v === size) return;
+                setSize(v);
+                reshuffle(eq, v);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {isFocus && (
         <div className="row-btns">
           <div className="seg">
             {['gym', 'bodyweight'].map((m) => (
@@ -113,6 +146,7 @@ export default function PreviewSheet({ data, onClose }) {
       <button className="btn ghost wide" onClick={() => ui.openPicker({ mode: eq, onPick: (exId) => setItems((xs) => [...xs, { uid: uid(), exId, sets: 3, repMin: 8, repMax: 12, note: '' }]) })}>
         + Add exercise
       </button>
+      {burner && <p className="hint">🔥 Ends with an optional 1-minute burner.</p>}
       {data.kind === 'plan' && <p className="hint">Changes here are for today only. To change your plan for good, edit the day in Train.</p>}
     </Sheet>
   );

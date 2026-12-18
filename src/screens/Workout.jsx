@@ -3,7 +3,8 @@ import { useStore } from '../store.js';
 import { useUI } from '../App.jsx';
 import { getExercise, isBodyweight } from '../data/exercises.js';
 import { lastPerformance, suggest, formatSets, doneSets, sessionVolume, sessionSetCount } from '../logic/progression.js';
-import { activeOps, finishWorkout, discardWorkout } from '../logic/actions.js';
+import { activeOps, finishWorkout, discardWorkout, lastBurner, burnerVerdict } from '../logic/actions.js';
+import { BURNER_MUSCLES, burnerOptions } from '../logic/plan.js';
 import { say } from '../tags/TagsStage.jsx';
 import { Sheet } from '../components/ui.jsx';
 
@@ -29,7 +30,10 @@ export default function Workout() {
   const finish = () => {
     const anyDone = active.items.some((it) => doneSets(it).length);
     if (!anyDone) {
-      if (window.confirm('No sets checked off. Discard this workout?')) discardWorkout();
+      if (window.confirm('No sets checked off. Discard this workout?')) {
+        discardWorkout();
+        say('skip');
+      }
       return;
     }
     const unfinished = active.items.reduce((n, it) => n + it.sets.filter((s) => !s.done).length, 0);
@@ -90,10 +94,14 @@ export default function Workout() {
         <button className="btn ghost wide" onClick={() => ui.openPicker({ mode, onPick: (exId) => activeOps.addItem(exId) })}>
           + Add exercise
         </button>
+        {active.burner && <BurnerCard b={active.burner} equip={active.equip || mode} />}
         <button
           className="btn ghost wide danger-text"
           onClick={() => {
-            if (window.confirm('Discard this whole workout? Nothing will be saved.')) discardWorkout();
+            if (window.confirm('Discard this whole workout? Nothing will be saved.')) {
+              discardWorkout();
+              say('skip');
+            }
           }}
         >
           Discard workout
@@ -138,6 +146,11 @@ export function Summary({ summary, onDone }) {
             );
           })}
         </ul>
+        {summary.burner && (
+          <p className="burner-sum">
+            🔥 Burner: <b>{burnerText(summary.burner)}</b>
+          </p>
+        )}
         <button className="btn primary big" onClick={onDone}>
           Back to Home
         </button>
@@ -172,7 +185,7 @@ function ExerciseCard({ it, sessions, mode, active, onCheck }) {
           <h3>{ex.name}</h3>
         </button>
         <div className="ex-actions">
-          <button className="icon-btn demo" onClick={() => ui.openExercise(it.exId)} aria-label="How to">
+          <button className="icon-btn demo" onClick={() => ui.openDemo(it.exId)} aria-label="How to">
             {ex.demo ? '▶' : 'ⓘ'}
           </button>
           <button className="icon-btn" onClick={() => ui.openSwap({ exId: it.exId, mode, onPick: doSwap })} aria-label="Swap exercise">
@@ -274,5 +287,154 @@ function SetRow({ i, s, it, sug, timed, bwEx, onCheck }) {
         ✓
       </button>
     </>
+  );
+}
+
+const burnerText = (b) => {
+  const ex = getExercise(b.exId);
+  return `${b.reps} ${ex.name.toLowerCase()}${b.w ? ` @ ${b.w} lb` : ''} in 60 sec`;
+};
+
+// Optional 1-minute AMRAP finisher. Logged on its own so it never changes the main lifts' "last time".
+function BurnerCard({ b, equip }) {
+  const ui = useUI();
+  const burners = useStore((s) => s.burners);
+  const [open, setOpen] = useState(false);
+  const [left, setLeft] = useState(null);
+  const ex = getExercise(b.exId);
+  const last = lastBurner(burners, b.exId);
+  const options = burnerOptions(b.muscle, equip);
+  const bw = isBodyweight(ex);
+
+  useEffect(() => {
+    if (left == null || left <= 0) return;
+    const t = setTimeout(() => setLeft(left - 1), 1000);
+    return () => clearTimeout(t);
+  }, [left]);
+  useEffect(() => {
+    if (left === 0) {
+      say('TIME! Drop it. How many did you get?', { raw: true, reaction: 'point' });
+      try {
+        navigator.vibrate?.([200, 100, 200]);
+      } catch {}
+    }
+  }, [left]);
+
+  const setMuscle = (m) => {
+    setLeft(null);
+    activeOps.burner({ muscle: m, exId: burnerOptions(m, equip)[0], logged: false, reps: '', w: '' });
+  };
+  const nextEx = () => {
+    const i = options.indexOf(b.exId);
+    setLeft(null);
+    activeOps.burner({ exId: options[(i + 1) % options.length], logged: false, reps: '', w: '' });
+  };
+  const log = () => {
+    const reps = Number(b.reps) || 0;
+    if (!reps) return;
+    activeOps.burner({ logged: true });
+    setLeft(null);
+    const v = burnerVerdict(last, reps);
+    say(v === 'first' ? 'burnerFirst' : v === 'beat' ? 'burnerBeat' : v === 'tie' ? 'burnerTie' : 'burnerMiss');
+  };
+
+  if (!open && !b.logged) {
+    return (
+      <section className="ex-card burner collapsed">
+        <div className="row-between">
+          <div>
+            <div className="eyebrow">🔥 Optional burner</div>
+            <b>1 min, as many reps as possible</b>
+            <p className="muted small">
+              {ex.name}
+              {last ? ` · Last: ${burnerText(last)}` : ''}
+            </p>
+          </div>
+          <button className="btn primary small" onClick={() => setOpen(true)}>
+            Do it
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="ex-card burner">
+      <div className="ex-card-head">
+        <div>
+          <div className="eyebrow">🔥 Burner · 1 min AMRAP</div>
+          <h3>{ex.name}</h3>
+        </div>
+        <div className="ex-actions">
+          <button className="icon-btn demo" onClick={() => ui.openDemo(b.exId)} aria-label="How to">
+            {ex.demo ? '▶' : 'ⓘ'}
+          </button>
+          {options.length > 1 && (
+            <button className="icon-btn" onClick={nextEx} aria-label="Different burner exercise">
+              ⇄
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="burner-muscles" role="group" aria-label="Burner muscle">
+        {BURNER_MUSCLES.map((m) => (
+          <button key={m.id} className={`chip ${b.muscle === m.id ? 'on' : ''}`} onClick={() => setMuscle(m.id)}>
+            {m.label}
+          </button>
+        ))}
+      </div>
+      <div className="last-box">
+        <div>
+          <span className="muted">Last burner:</span> {last ? <b>{burnerText(last)}</b> : <span className="muted">none yet. Set the bar.</span>}
+        </div>
+        {last && <div className="sug">💡 Beat {last.reps}. That’s the only rule.</div>}
+      </div>
+      {b.logged ? (
+        <div className="burner-done">
+          <b>✓ {burnerText(b)}</b>
+          <button className="btn ghost small" onClick={() => activeOps.burner({ logged: false })}>
+            Edit
+          </button>
+        </div>
+      ) : (
+        <>
+          <button
+            className={`burner-clock ${left > 0 ? 'running' : ''} ${left === 0 ? 'done' : ''}`}
+            onClick={() => {
+              if (left > 0) setLeft(null);
+              else {
+                setLeft(60);
+                say('burnerStart');
+              }
+            }}
+          >
+            {left == null ? '▶ Start 60 sec' : left > 0 ? `${left}s · tap to stop` : "Time! Log your reps ↓"}
+          </button>
+          <div className="burner-log">
+            {!bw && (
+              <input
+                className="sg-in"
+                inputMode="decimal"
+                placeholder={last?.w ? String(last.w) : 'lb'}
+                value={b.w}
+                onChange={(e) => activeOps.burner({ w: e.target.value.replace(/[^0-9.]/g, '') })}
+                aria-label="Burner weight"
+              />
+            )}
+            <input
+              className="sg-in"
+              inputMode="numeric"
+              placeholder="reps"
+              value={b.reps}
+              onChange={(e) => activeOps.burner({ reps: e.target.value.replace(/[^0-9]/g, '') })}
+              aria-label="Burner reps"
+            />
+            <button className="btn primary" onClick={log} disabled={!Number(b.reps)}>
+              Log burner
+            </button>
+          </div>
+        </>
+      )}
+    </section>
   );
 }

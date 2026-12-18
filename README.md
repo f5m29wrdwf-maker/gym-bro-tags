@@ -6,10 +6,12 @@ savage 2D cartoon gym-bro coach, **Gym Bro Tags**, who flexes, roasts you, and d
 ## What it does
 
 - **Exercise library:** 950+ exercises (gym + bodyweight + cardio + mobility), searchable by muscle and equipment.
-- **57 exercises with animated form demos:** Tags performs them on loop, with form tips and common mistakes.
+- **57 exercises with animated form demos:** tap ▶ and a full-screen demo pops up. Tags performs the move while coaching you through tips, steps and mistakes (tap his bubble for the next one). Close with ✕ or a swipe up or down.
 - **Plans built for an athletic look:** 4-Day Athletic Split, 3-Day Full Body, or 3-Day Bodyweight, about 45 min each.
   Switch programs any time, reshuffle exercises, or edit any day (swap, add, remove, reorder, sets × reps).
-- **Focus workouts:** abs only, arms, legs, chest, back, shoulders, full body, Quick 20, in gym or bodyweight mode.
+- **Focus workouts:** abs only, arms, legs, chest, back, shoulders, full body, Quick 20, in gym or bodyweight mode. Quick (4 random exercises, 15–20 min) or Full (~45 min), avoiding what you did last time.
+- **Burner:** an optional 1-minute as-many-reps-as-possible finisher at the end of plan days and Full focus workouts, with its own "last burner" to beat.
+- **Look ahead:** tap a training day to see each exercise with your last numbers and today's suggestion. 🔀 gives one day new exercises without touching the rest of the week.
 - **Cardio:** sprint intervals, rower, air bike, Zone 2 incline walk, bodyweight burner, jump rope, kettlebell conditioning.
 - **Fast logging:** weight (lb) and reps per set, with **"Last time: 185×8"** and **"Try 190 × 6–8 today"** on every exercise.
 - **Swap any exercise** for a similar one, just for today or permanently in your plan.

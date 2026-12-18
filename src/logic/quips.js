@@ -116,6 +116,87 @@ export const QUIPS = {
   abs: ['Abs are made in the kitchen, but also right here, right now.', '!Six-pack loading. Don’t fucking quit.'],
   cardio: ['Cardio time. Your heart is a muscle too.', '!Cardio sucks. Do it anyway. Shredded doesn’t happen by accident.'],
   plan: ['New plan, same goal: athletic as hell.', '!Fresh program. Let’s fucking go.'],
+  // ----- jokes about you being weak / not lifting heavy -----
+  weak: [
+    'Is that the weight or did you load the bar with your feelings?',
+    'I’ve seen heavier lifts at a grocery bag convention.',
+    '!That warm-up weight is your working weight? Oh no. Oh fuck no.',
+    'Your one-rep max called. It wants a raise.',
+    'Bro, the pink dumbbells are judging you. And they’re winning.',
+    '!You curl like the bar owes you money and you’re scared to ask for it.',
+    'I’ve seen more plates at a vegan buffet.',
+    'Did you just grunt at 135? Respectfully, sit down.',
+    '!My grandma deadlifts more than that and she’s a fucking ghost.',
+    'Those aren’t plates, those are coasters.',
+    'Lighter than my standards for you, and I set them LOW.',
+    '!Put some respect on the bar. Literally. Add a plate, dammit.',
+    'You lift like you’re afraid to wake the weights up.',
+    'Strong enough to open a pickle jar. Next goal: the actual gym.',
+  ],
+  // ----- Tags being cocky and awesome -----
+  cocky: [
+    'Mirrors don’t reflect me. They admire me.',
+    'I don’t sweat. I glisten with excellence.',
+    '!I’m not saying I’m the best gym bro ever. Actually yes I fucking am.',
+    'Protein shakes ask ME for nutrition advice.',
+    'My biceps have their own zip code.',
+    'I don’t take rest days. Rest days take me off.',
+    '!These arms? Hand-crafted by God and a shit ton of curls.',
+    'The squat rack calls me Daddy. It’s weird, but I respect it.',
+    'I did a pull-up once and the earth moved down.',
+    'Gravity works for me now. We had a meeting.',
+    '!I’m so jacked my shadow does cardio to keep up with me.',
+    '!Some people have role models. You have me. Lucky bastard.',
+    'My veins have veins. Look closer. Actually, don’t, you’ll faint.',
+    'Tank tops weren’t invented. They were revealed to me.',
+    '!I’m the main character. You’re the guy holding my fucking water.',
+    'Ten out of ten dumbbells recommend me.',
+  ],
+  // ----- pumping you up to train -----
+  pump: [
+    'Today we build the guy you’re going to be. Let’s go.',
+    '!You didn’t come this far to only come this far. Let’s fucking GO.',
+    'Every rep is a deposit. Time to get rich.',
+    '177 is coming. Every set drags it closer.',
+    'You’re one workout away from a better mood. Guaranteed.',
+    '!Nobody’s coming to lift it for you. Grab the damn weight.',
+    'Strong today, shredded tomorrow. Let’s work.',
+    'Champions are made on days you don’t feel like it.',
+    '!Lock in. Phone down, weight up, zero fucks given.',
+    'The bar doesn’t care about your excuses. Neither do I. Lift.',
+    'Big energy only. Let’s make the mirror nervous.',
+    'You’ve done hard things before. This is just one more.',
+    '!Beast mode isn’t a setting. It’s who the fuck you are.',
+    'Earn the pump. Earn the plate. Earn the shirt that fits too tight.',
+    'Show up, lock in, leave better. That’s the whole deal.',
+    '45 minutes. That’s all I ask. Then you can be a legend.',
+  ],
+  skip: [
+    '!You’re bailing? Cool. I’ll just flex alone like a fucking loser.',
+    'Discarded. Your muscles are filing a complaint.',
+    '!Skipping today? Tomorrow-you is going to be so pissed at today-you.',
+  ],
+  // ----- burner -----
+  burnerStart: [
+    'One minute. Everything you’ve got. GO.',
+    '!Burner time. Make it fucking hurt.',
+    'Sixty seconds of pure suffering. You’ll love it. Eventually.',
+  ],
+  burnerBeat: [
+    'NEW BURNER RECORD. Who even are you?!',
+    '!You beat your last burner. That was fucking disgusting. I love it.',
+    'More reps than last time. That’s called progress, baby.',
+    'Burner beaten. Your muscles are crying happy tears.',
+  ],
+  burnerMiss: [
+    'Fewer reps than last time? Did you take a nap in the middle?',
+    '!That burner was weaker than gas station coffee. Next time, beat it.',
+    'Last time-you would destroy this-you. Embarrassing.',
+    'Not your best. I’ll pretend I didn’t see that. I saw it.',
+  ],
+  burnerTie: ['Tied your last burner. Next time, one more rep. Just one.', '!Same number. Fine. Next time beat it or I’m telling everyone.'],
+  burnerFirst: ['First burner on the books. Now you have a number to beat.', '!Baseline set. Next time you fucking beat it.'],
+  dayShuffle: ['Fresh exercises, same mission. Let’s go.', '!New moves. Your muscles won’t know what the fuck hit them.', 'Shuffled. Keep ’em guessing.'],
   idle: [
     'Hit 177 and I’ll pose for you all day.',
     'Protein check: are you at 180 g today?',
@@ -143,11 +224,44 @@ const REACT = {
   streak: ['latSpread', 'flex'],
   swap: ['thumbsUp'],
   plan: ['flex'],
+  weak: ['facepalm', 'point'],
+  cocky: ['mostMuscular', 'flex', 'latSpread'],
+  pump: ['point', 'flex', 'thumbsUp'],
+  skip: ['facepalm'],
+  burnerStart: ['point'],
+  burnerBeat: ['celebrate', 'mostMuscular'],
+  burnerMiss: ['facepalm'],
+  burnerTie: ['thumbsUp'],
+  burnerFirst: ['thumbsUp', 'flex'],
+  dayShuffle: ['thumbsUp', 'flex'],
   default: ['wave', 'flex', 'thumbsUp'],
 };
 
 const lastPicked = {};
+// Some moments sometimes borrow from the weak / cocky / pump pools so Tags doesn't repeat himself.
+const MIX = {
+  morning: [['pump', 0.3], ['cocky', 0.15]],
+  afternoon: [['pump', 0.3], ['cocky', 0.15]],
+  evening: [['pump', 0.3], ['cocky', 0.15]],
+  late: [['cocky', 0.2]],
+  poke: [['cocky', 0.35], ['weak', 0.2]],
+  idle: [['cocky', 0.3], ['pump', 0.2]],
+  workoutStart: [['pump', 0.5]],
+  setDone: [['pump', 0.25], ['cocky', 0.1]],
+  setMissed: [['weak', 0.5]],
+  workoutDone: [['cocky', 0.3]],
+  missed: [['weak', 0.35]],
+  longGone: [['weak', 0.3]],
+  skip: [['weak', 0.4]],
+};
+
 export function quip(kind, savage = true) {
+  const roll = Math.random();
+  let acc = 0;
+  for (const [k, p] of MIX[kind] || []) {
+    acc += p;
+    if (roll < acc) return quip(k, savage);
+  }
   let pool = (QUIPS[kind] || QUIPS.idle).filter((l) => savage || !l.startsWith('!'));
   if (!pool.length) pool = QUIPS.idle.filter((l) => !l.startsWith('!'));
   let line = pool[Math.floor(Math.random() * pool.length)];

@@ -8,6 +8,7 @@ export const DEFAULT_STATE = {
   profile: null, // { age, heightIn, weight, goalWeight, startWeight, days, minutes, equipment, eyeColor, savage }
   plan: null,
   sessions: [], // finished workouts
+  burners: [], // { date, exId, w, reps } 1-min AMRAP finishers, kept apart from sessions so they never affect lift suggestions
   active: null, // in-progress workout
   weighins: [], // { date: 'YYYY-MM-DD', w }
   calAdjust: 0,

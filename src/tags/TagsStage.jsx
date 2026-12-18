@@ -77,6 +77,7 @@ function activate() {
 const PHOTO_LAYOUT = {
   hero: { body: 1.45, head: 0.07, x: 0.7 },
   dock: { body: 2.5, head: 0.07, x: 0.5 },
+  coach: { body: 1.9, head: 0.05, x: 0.5 },
 };
 
 function PhotoTags({ pack, mode, onTap }) {
@@ -119,7 +120,7 @@ export function TagsStage(props) {
   const pack = usePhotoPack();
   const b = useBubble();
   const { mode = 'hero', className = '', showBubble = true, bubbleSide = 'top', onTap } = props;
-  if (pack && (mode === 'hero' || mode === 'dock')) {
+  if (pack && (mode === 'hero' || mode === 'dock' || mode === 'coach')) {
     return (
       <div className={`tags-stage tags-${mode} tags-photo-stage ${className}`}>
         <PhotoTags pack={pack} mode={mode} onTap={onTap} />

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useStore } from '../store.js';
 import { useUI } from '../App.jsx';
-import { PROGRAMS, CARDIO, buildFocus, buildCardio, targetText } from '../logic/plan.js';
-import { setProgram, planItemOps, setNextDay } from '../logic/actions.js';
+import { PROGRAMS, CARDIO, buildFocus, buildCardio, targetText, lastFocusIds } from '../logic/plan.js';
+import { setProgram, planItemOps, setNextDay, reshuffleDay } from '../logic/actions.js';
+import { lastPerformance, suggest, formatSets } from '../logic/progression.js';
 import { getExercise } from '../data/exercises.js';
 import { GROUPS } from '../data/core.js';
 import { Sheet, Stepper, Seg } from '../components/ui.jsx';
@@ -15,10 +16,18 @@ export default function Train() {
   const [eq, setEq] = useState(profile.equipment || 'gym');
   const [editDay, setEditDay] = useState(null);
   const [progOpen, setProgOpen] = useState(false);
+  const [viewDay, setViewDay] = useState(null);
+  const sessions = useStore((s) => s.sessions);
 
   const focus = (g) => {
-    const f = buildFocus(g, eq);
-    if (f) ui.openPreview({ ...f, kind: 'focus', group: g });
+    const f = buildFocus(g, eq, { size: 'quick', avoid: lastFocusIds(sessions, g) });
+    if (f) ui.openPreview({ ...f, kind: 'focus', group: g, equip: eq, size: 'quick' });
+  };
+  const startDay = (d) => ui.openPreview({ title: d.name, note: d.focus, items: d.items, kind: 'plan', dayId: d.id, equip: plan.mode });
+  const shuffleDay = (d) => {
+    if (!window.confirm(`New exercises for ${d.name}? Only this day changes.`)) return;
+    reshuffleDay(d.id);
+    say('dayShuffle');
   };
 
   return (
@@ -48,28 +57,34 @@ export default function Train() {
       {plan.days.map((d, i) => (
         <div key={d.id} className={`card day ${plan.next % plan.days.length === i ? 'next' : ''}`}>
           <div className="row-between">
-            <div>
+            <button className="day-open" onClick={() => setViewDay(d.id)} aria-label={`View ${d.name}`}>
               <div className="eyebrow">
                 Day {i + 1}
                 {plan.next % plan.days.length === i ? ' · up next' : ''}
               </div>
               <h3>{d.name}</h3>
               <p className="muted small">{d.focus}</p>
-            </div>
+            </button>
             <button className="btn ghost small" onClick={() => setEditDay(d.id)}>
               Edit
             </button>
           </div>
-          <ul className="mini-list">
-            {d.items.map((it) => (
-              <li key={it.uid}>
-                {getExercise(it.exId).name} <span className="muted">{targetText(it)}</span>
-              </li>
-            ))}
-          </ul>
+          <button className="day-open" onClick={() => setViewDay(d.id)} tabIndex={-1}>
+            <ul className="mini-list">
+              {d.items.map((it) => (
+                <li key={it.uid}>
+                  {getExercise(it.exId).name} <span className="muted">{targetText(it)}</span>
+                </li>
+              ))}
+            </ul>
+            <span className="view-hint">View day ›</span>
+          </button>
           <div className="row-btns">
-            <button className="btn primary" onClick={() => ui.openPreview({ title: d.name, note: d.focus, items: d.items, kind: 'plan', dayId: d.id })}>
+            <button className="btn primary" onClick={() => startDay(d)}>
               Start
+            </button>
+            <button className="btn ghost small" onClick={() => shuffleDay(d)}>
+              🔀 New exercises
             </button>
             {plan.next % plan.days.length !== i && (
               <button className="btn ghost small" onClick={() => setNextDay(i)}>
@@ -81,7 +96,7 @@ export default function Train() {
       ))}
 
       <h3 className="section">Focus workouts</h3>
-      <p className="muted small">One muscle group, ~45 min. New exercises every time you shuffle.</p>
+      <p className="muted small">One muscle group. Quick (4 random exercises, 15–20 min) or Full (~45 min). Different exercises each time.</p>
       <Seg options={[{ value: 'gym', label: 'Gym' }, { value: 'bodyweight', label: 'Bodyweight only' }]} value={eq} onChange={setEq} />
       <div className="focus-grid">
         {GROUPS.filter((g) => g.id !== 'cardio').map((g) => (
@@ -125,7 +140,77 @@ export default function Train() {
       </Sheet>
 
       <DayEditor dayId={editDay} onClose={() => setEditDay(null)} />
+      <DayView
+        dayId={viewDay}
+        onClose={() => setViewDay(null)}
+        onStart={(d) => {
+          setViewDay(null);
+          startDay(d);
+        }}
+        onEdit={(d) => {
+          setViewDay(null);
+          setEditDay(d.id);
+        }}
+        onShuffle={shuffleDay}
+      />
     </div>
+  );
+}
+
+// Look ahead at a day without starting it: last numbers and Tags's suggestion for each exercise.
+function DayView({ dayId, onClose, onStart, onEdit, onShuffle }) {
+  const ui = useUI();
+  const plan = useStore((s) => s.plan);
+  const sessions = useStore((s) => s.sessions);
+  const day = plan.days.find((d) => d.id === dayId);
+  if (!day) return <Sheet open={false} />;
+  const idx = plan.days.indexOf(day);
+  return (
+    <Sheet
+      open
+      onClose={onClose}
+      title={`Day ${idx + 1}: ${day.name}`}
+      full
+      footer={
+        <button className="btn primary big" onClick={() => onStart(day)}>
+          Start this workout
+        </button>
+      }
+    >
+      <p className="muted">{day.focus}</p>
+      <ul className="ex-list day-view">
+        {day.items.map((it, i) => {
+          const ex = getExercise(it.exId);
+          const last = lastPerformance(sessions, it.exId);
+          const sug = suggest(it.exId, last, it);
+          return (
+            <li key={it.uid} className="ex-row">
+              <button className="ex-main" onClick={() => ui.openExercise(it.exId)}>
+                <span className="ex-num">{i + 1}</span>
+                <span>
+                  <b>{ex.name}</b> {ex.demo && <span className="badge">▶ demo</span>}
+                  <small>
+                    {targetText(it)}
+                    {it.note ? ` · ${it.note}` : ''}
+                  </small>
+                  <small className="last">{last ? `Last: ${formatSets(last.sets, ex)}` : 'Last: no history yet'}</small>
+                  <small className="sug">💡 {sug.text}</small>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="hint">🔥 Ends with an optional 1-minute burner.</p>
+      <div className="row-btns">
+        <button className="btn" onClick={() => onShuffle(day)}>
+          🔀 New exercises
+        </button>
+        <button className="btn ghost" onClick={() => onEdit(day)}>
+          Edit day
+        </button>
+      </div>
+    </Sheet>
   );
 }
 

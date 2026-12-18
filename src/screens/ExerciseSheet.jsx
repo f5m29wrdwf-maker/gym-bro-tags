@@ -5,8 +5,10 @@ import { getExercise } from '../data/exercises.js';
 import { useStore } from '../store.js';
 import { historyFor, formatSets } from '../logic/progression.js';
 import { activeOps } from '../logic/actions.js';
+import { useUI } from '../App.jsx';
 
 export default function ExerciseSheet({ data, onClose }) {
+  const ui = useUI();
   const sessions = useStore((s) => s.sessions);
   const active = useStore((s) => s.active);
   const ex = data ? getExercise(data.exId) : null;
@@ -24,8 +26,10 @@ export default function ExerciseSheet({ data, onClose }) {
   return (
     <Sheet open onClose={onClose} title={ex.name} full>
       <div className="demo-wrap">
-        <TagsStage mode={ex.demo ? 'demo' : 'hero'} demo={ex.demo} bubbleSide="top" className="demo-stage" />
-        {ex.demo ? <div className="demo-tag">▶ Tags demo · loops</div> : <div className="demo-tag">No 3D demo yet</div>}
+        <TagsStage mode={ex.demo ? 'demo' : 'hero'} demo={ex.demo} bubbleSide="top" className="demo-stage" onTap={() => ui.openDemo(ex.id)} />
+        <button className="demo-tag" onClick={() => ui.openDemo(ex.id)}>
+          {ex.demo ? '⤢ Full-screen demo with Tags' : '⤢ Tags walks you through it'}
+        </button>
       </div>
       {ex.demoNote && <p className="hint">🎬 {ex.demoNote}</p>}
       <div className="tag-row">

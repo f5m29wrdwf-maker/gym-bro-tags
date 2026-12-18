@@ -12,6 +12,7 @@ import ExerciseSheet from './screens/ExerciseSheet.jsx';
 import SwapSheet from './screens/SwapSheet.jsx';
 import PreviewSheet from './screens/PreviewSheet.jsx';
 import PickerSheet from './screens/PickerSheet.jsx';
+import DemoOverlay from './screens/DemoOverlay.jsx';
 
 const UI = createContext(null);
 export const useUI = () => useContext(UI);
@@ -32,6 +33,7 @@ export default function App() {
   const [swap, setSwap] = useState(null);
   const [preview, setPreview] = useState(null);
   const [picker, setPicker] = useState(null);
+  const [demo, setDemo] = useState(null); // exId shown in the full-screen demo
   const [showWorkout, setShowWorkout] = useState(!!active);
   const [summary, setSummary] = useState(null);
 
@@ -51,6 +53,7 @@ export default function App() {
     openSwap: (opts) => setSwap(opts),
     openPreview: (opts) => setPreview(opts),
     openPicker: (opts) => setPicker(opts),
+    openDemo: (exId) => setDemo(exId),
     showWorkout: () => setShowWorkout(true),
     hideWorkout: () => setShowWorkout(false),
     setSummary,
@@ -65,7 +68,7 @@ export default function App() {
   }
 
   const workoutOpen = active && showWorkout;
-  const sheetOpen = exercise || swap || preview || picker;
+  const sheetOpen = exercise || swap || preview || picker || demo;
 
   return (
     <UI.Provider value={ui}>
@@ -104,12 +107,13 @@ export default function App() {
       )}
 
       {/* Corner Tags when he isn't the hero */}
-      {(tab !== 'home' || workoutOpen || summary) && !exercise && <TagsStage mode="dock" bubbleSide="left" className={workoutOpen || summary ? 'dock-workout' : ''} />}
+      {(tab !== 'home' || workoutOpen || summary) && !exercise && !demo && <TagsStage mode="dock" bubbleSide="left" className={workoutOpen || summary ? 'dock-workout' : ''} />}
 
       <ExerciseSheet data={exercise} onClose={() => setExercise(null)} />
       <SwapSheet data={swap} onClose={() => setSwap(null)} />
       <PreviewSheet data={preview} onClose={() => setPreview(null)} />
       <PickerSheet data={picker} onClose={() => setPicker(null)} />
+      <DemoOverlay exId={demo} onClose={() => setDemo(null)} />
       {sheetOpen ? <div className="sheet-lock" /> : null}
     </UI.Provider>
   );

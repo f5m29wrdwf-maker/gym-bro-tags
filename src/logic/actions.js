@@ -1,6 +1,6 @@
 // State-changing actions used across screens.
 import { getState, setState, today } from '../store.js';
-import { generatePlan, uid, defaultProgramFor } from './plan.js';
+import { generatePlan, uid, defaultProgramFor, reshuffleItems, burnerMuscleFor, burnerOptions } from './plan.js';
 import { lastPerformance, suggest, doneSets } from './progression.js';
 import { getExercise } from '../data/exercises.js';
 import { adaptiveAdjust } from './nutrition.js';
@@ -64,14 +64,23 @@ function buildSets(item, sessions) {
   return Array.from({ length: item.sets || 3 }, () => ({ w: sug.weight === '' ? '' : String(sug.weight), r: '', done: false }));
 }
 
-export function startWorkout({ title, items, dayId = null, note = '', kind = 'plan' }) {
+export function reshuffleDay(dayId) {
+  updatePlanDay(dayId, (d) => ({ ...d, items: reshuffleItems(d.items, getState().plan?.mode || 'gym') }));
+}
+
+// burner: true for plan days and Full body-part workouts. equip: 'gym' | 'bodyweight'.
+export function startWorkout({ title, items, dayId = null, note = '', kind = 'plan', group = null, equip = 'gym', burner = false }) {
   const s = getState();
+  const muscle = items.length ? burnerMuscleFor(items[0].exId) : 'full';
   const active = {
     id: uid(),
     title,
     note,
     kind,
     dayId,
+    group,
+    equip,
+    burner: burner ? { muscle, exId: burnerOptions(muscle, equip)[0], w: '', reps: '', logged: false } : null,
     startedAt: new Date().toISOString(),
     items: items.map((it) => ({ uid: uid(), planUid: it.uid, exId: it.exId, repMin: it.repMin, repMax: it.repMax, note: it.note || '', sets: buildSets(it, s.sessions) })),
   };
@@ -103,6 +112,7 @@ export const activeOps = {
     const item = { uid: uid(), exId, repMin: timed ? 30 : 8, repMax: timed ? 45 : 12, sets: 3 };
     updateActive((a) => ({ ...a, items: [...a.items, { ...item, note: '', sets: buildSets(item, s.sessions) }] }));
   },
+  burner: (patch) => updateActive((a) => (a.burner ? { ...a, burner: { ...a.burner, ...patch } } : a)),
   swap: (itemUid, exId, alsoPlan) => {
     const s = getState();
     const a = s.active;
@@ -122,10 +132,13 @@ export function finishWorkout() {
     .map((it) => ({ exId: it.exId, repMin: it.repMin, repMax: it.repMax, sets: doneSets(it).map(({ w, r }) => ({ w: Number(w) || 0, r: Number(r) || 0, done: true })) }))
     .filter((it) => it.sets.length);
   const minutes = Math.max(1, Math.round((Date.now() - new Date(a.startedAt).getTime()) / 60000));
-  const session = { id: a.id, date: today(), finishedAt: new Date().toISOString(), title: a.title, kind: a.kind, dayId: a.dayId, minutes, items };
+  const b = a.burner?.logged && Number(a.burner.reps) > 0 ? { date: today(), exId: a.burner.exId, w: Number(a.burner.w) || 0, reps: Number(a.burner.reps) } : null;
+  const session = { id: a.id, date: today(), finishedAt: new Date().toISOString(), title: a.title, kind: a.kind, dayId: a.dayId, group: a.group || null, minutes, items };
+  if (b) session.burner = { exId: b.exId, w: b.w, reps: b.reps };
   setState((st) => {
     const next = { ...st, active: null };
     if (items.length) next.sessions = [...st.sessions, session];
+    if (b && items.length) next.burners = [...(st.burners || []), b];
     if (items.length && a.dayId && st.plan) {
       const idx = st.plan.days.findIndex((d) => d.id === a.dayId);
       if (idx >= 0) next.plan = { ...st.plan, next: (idx + 1) % st.plan.days.length };
@@ -133,6 +146,21 @@ export function finishWorkout() {
     return next;
   });
   return items.length ? session : null;
+}
+
+// Most recent logged burner for this exercise (optionally before a date).
+export function lastBurner(burners, exId) {
+  let best = null;
+  for (const b of burners || []) if (b.exId === exId && (!best || b.date >= best.date)) best = b;
+  return best;
+}
+
+// 'first' | 'beat' | 'tie' | 'miss'
+export function burnerVerdict(last, reps) {
+  if (!last) return 'first';
+  if (reps > last.reps) return 'beat';
+  if (reps === last.reps) return 'tie';
+  return 'miss';
 }
 
 export function discardWorkout() {

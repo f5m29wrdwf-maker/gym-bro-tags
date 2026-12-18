@@ -140,10 +140,12 @@ export function defaultProgramFor(profile) {
 
 // ---------------- focus sessions ----------------
 const rnd = (arr) => arr[Math.floor(Math.random() * arr.length)];
-function pickFrom(ids, mode, used) {
+// Random pick that fits the equipment, isn't already in the workout and (if possible) wasn't in the last one.
+function pickFrom(ids, mode, used, avoid = new Set()) {
   const ok = ids.filter((id) => CORE_BY_ID[id] && fitsEquipment(CORE_BY_ID[id], mode) && !used.has(id));
   if (!ok.length) return null;
-  const id = rnd(ok);
+  const fresh = ok.filter((id) => !avoid.has(id));
+  const id = rnd(fresh.length ? fresh : ok);
   used.add(id);
   return id;
 }
@@ -172,20 +174,90 @@ export const CARDIO = [
   { id: 'kb', name: 'Kettlebell Conditioning', time: '20 min', desc: '5 rounds: 15 swings, 10 goblet squats, 30 sec farmer carry. Rest 60 sec.', items: [['kbSwing', 5, 15, 15], ['gobletSquat', 5, 10, 10], ['farmerCarry', 5, 30, 30]] },
 ];
 
-export function buildFocus(group, mode = 'gym') {
+// size 'quick' = 4 random exercises x 3 sets (~15-20 min). 'full' = the whole ~45 min recipe.
+// avoid = exercise ids from the last workout for this body part (used only if there are other options).
+export const QUICK_COUNT = 4;
+export function buildFocus(group, mode = 'gym', { size = 'full', avoid = [] } = {}) {
   const r = FOCUS_RECIPES[group];
   if (!r) return null;
+  const quick = size === 'quick' && group !== 'quick';
+  const avoidSet = new Set(avoid);
+  let slots = r.slots.map((sl, i) => [...sl, i]);
+  if (quick) {
+    // Random 4 slots, kept in the recipe's order (big lifts first).
+    slots = [...slots].sort(() => Math.random() - 0.5).slice(0, QUICK_COUNT).sort((a, b) => a[4] - b[4]);
+  }
   const used = new Set();
   const items = [];
-  for (const [ids, sets, repMin, repMax] of r.slots) {
-    const id = pickFrom(ids, mode, used);
+  for (const [ids, sets, repMin, repMax] of slots) {
+    const id = pickFrom(ids, mode, used, avoidSet);
     if (id) {
       const ex = getExercise(id);
       const timed = ex.unit === 'sec';
-      items.push({ uid: uid(), exId: id, sets, repMin: timed ? Math.max(30, repMin) : repMin, repMax: timed ? Math.max(40, repMax) : repMax, note: '' });
+      items.push({ uid: uid(), exId: id, sets: quick ? 3 : sets, repMin: timed ? Math.max(30, repMin) : repMin, repMax: timed ? Math.max(40, repMax) : repMax, note: '' });
     }
   }
-  return { title: r.title + (mode === 'bodyweight' ? ' (Bodyweight)' : ''), note: r.note || '', items };
+  if (quick && items.length < QUICK_COUNT) {
+    // Top up from anything in the recipe we haven't used yet.
+    const all = [...new Set(r.slots.flatMap((sl) => sl[0]))];
+    while (items.length < QUICK_COUNT) {
+      const id = pickFrom(all, mode, used, avoidSet);
+      if (!id) break;
+      items.push({ uid: uid(), exId: id, sets: 3, repMin: 10, repMax: 12, note: '' });
+    }
+  }
+  return { title: r.title + (quick ? ' · Quick' : '') + (mode === 'bodyweight' ? ' (Bodyweight)' : ''), note: quick ? '' : r.note || '', items };
+}
+
+// Exercises from the most recent focus workout of this body part.
+export function lastFocusIds(sessions, group) {
+  let best = null;
+  for (const s of sessions) if (s.kind === 'focus' && s.group === group && (!best || (s.finishedAt || s.date) > (best.finishedAt || best.date))) best = s;
+  return best ? best.items.map((it) => it.exId) : [];
+}
+
+// ---------------- per-day reshuffle ----------------
+// Each exercise becomes a different one that trains the same thing (same movement pattern).
+export function reshuffleItems(items, mode = 'gym') {
+  const used = new Set(items.map((it) => it.exId));
+  return items.map((it) => {
+    const ex = CORE_BY_ID[it.exId] || getExercise(it.exId);
+    const pool = ex.pattern
+      ? CORE.filter((e) => e.pattern === ex.pattern && !used.has(e.id) && fitsEquipment(e, mode) && (e.unit || 'reps') === (ex.unit || 'reps')).map((e) => e.id)
+      : [];
+    if (!pool.length) return it;
+    const id = rnd(pool);
+    used.add(id);
+    return { ...it, uid: uid(), exId: id };
+  });
+}
+
+// ---------------- burner (1 min AMRAP finisher) ----------------
+export const BURNER_MUSCLES = [
+  { id: 'chest', label: 'Chest' },
+  { id: 'back', label: 'Back' },
+  { id: 'shoulders', label: 'Shoulders' },
+  { id: 'arms', label: 'Arms' },
+  { id: 'legs', label: 'Legs' },
+  { id: 'abs', label: 'Abs' },
+  { id: 'full', label: 'Full body' },
+];
+export const BURNERS = {
+  chest: { gym: ['pushUp', 'dips', 'dbBenchPress'], bodyweight: ['pushUp', 'dips'] },
+  back: { gym: ['invertedRow', 'latPulldown', 'pullUp'], bodyweight: ['invertedRow', 'pullUp'] },
+  shoulders: { gym: ['lateralRaise', 'dbShoulderPress', 'pikePushUp'], bodyweight: ['pikePushUp'] },
+  arms: { gym: ['bicepCurl', 'tricepPushdown', 'hammerCurl', 'diamondPushUp'], bodyweight: ['diamondPushUp', 'benchDip', 'underhandInvertedRow'] },
+  legs: { gym: ['gobletSquat', 'airSquat', 'kbSwing', 'jumpSquat'], bodyweight: ['airSquat', 'jumpSquat'] },
+  abs: { gym: ['bicycleCrunch', 'crunch', 'hangingLegRaise'], bodyweight: ['bicycleCrunch', 'crunch', 'hangingLegRaise'] },
+  full: { gym: ['burpee', 'kbSwing', 'jumpSquat'], bodyweight: ['burpee', 'jumpSquat'] },
+};
+export function burnerMuscleFor(exId) {
+  const g = getExercise(exId)?.group;
+  return BURNERS[g] ? g : 'full';
+}
+export function burnerOptions(muscle, mode = 'gym') {
+  const b = BURNERS[muscle] || BURNERS.full;
+  return mode === 'bodyweight' ? b.bodyweight : b.gym;
 }
 
 export function buildCardio(id) {
