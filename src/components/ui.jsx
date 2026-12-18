@@ -1,10 +1,29 @@
+import { useRef, useState } from 'react';
+
 export function Sheet({ open, onClose, title, children, full = false, footer }) {
+  const [dy, setDy] = useState(0);
+  const drag = useRef(null);
   if (!open) return null;
+  // Drag the header down to close.
+  const ts = (e) => (drag.current = e.touches[0].clientY);
+  const tm = (e) => {
+    if (drag.current == null) return;
+    const d = Math.max(0, e.touches[0].clientY - drag.current);
+    if (d > 90) {
+      drag.current = null;
+      setDy(0);
+      onClose?.();
+    } else setDy(d);
+  };
+  const te = () => {
+    drag.current = null;
+    setDy(0);
+  };
   return (
     <div className="sheet-wrap">
       <div className="sheet-backdrop" onClick={onClose} />
-      <div className={`sheet ${full ? 'sheet-full' : ''}`} role="dialog" aria-label={title}>
-        <div className="sheet-head">
+      <div className={`sheet ${full ? 'sheet-full' : ''}`} role="dialog" aria-label={title} style={dy ? { transform: `translateY(${dy}px)`, transition: 'none' } : undefined}>
+        <div className="sheet-head" onTouchStart={ts} onTouchMove={tm} onTouchEnd={te} onTouchCancel={te}>
           <div className="sheet-grab" />
           <h3>{title}</h3>
           <button className="icon-btn" onClick={onClose} aria-label="Close">

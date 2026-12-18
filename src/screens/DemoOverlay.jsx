@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { TagsStage } from '../tags/TagsStage.jsx';
 import { usePhotoPack, photoReact } from '../tags/photoPack.js';
 import { getExercise } from '../data/exercises.js';
+import { stepPics, picsForTips } from '../data/stepPics.js';
+import { useStore } from '../store.js';
+import { activeOps } from '../logic/actions.js';
 
 const KIND = {
   note: { label: '🎬 Heads up', pose: 'point' },
@@ -23,11 +26,15 @@ export function coachTips(ex) {
 }
 
 // Full-screen demo: drawn animation + Tags coaching in a bubble. Close with ✕ or a swipe up/down.
-export default function DemoOverlay({ exId, onClose }) {
+export default function DemoOverlay({ exId, onClose, onDetails }) {
   const ex = exId ? getExercise(exId) : null;
   const pack = usePhotoPack();
   const tips = useMemo(() => (ex ? coachTips(ex) : []), [exId]);
   const [i, setI] = useState(0);
+  const [picPin, setPicPin] = useState(null); // photo the user tapped, until the next tip
+  const active = useStore((s) => s.active);
+  const pics = useMemo(() => (ex && !ex.demo ? stepPics(ex) : null), [exId]);
+  const tipPics = useMemo(() => picsForTips(tips), [tips]);
   const [dy, setDy] = useState(0);
   const [leaving, setLeaving] = useState(0); // -1 up, 1 down
   const drag = useRef(null);
@@ -62,6 +69,7 @@ export default function DemoOverlay({ exId, onClose }) {
 
   useEffect(() => {
     setI(0);
+    setPicPin(null);
     setDy(0);
     setLeaving(0);
     if (exId) photoReact('point');
@@ -85,6 +93,7 @@ export default function DemoOverlay({ exId, onClose }) {
   const next = () => {
     const n = (i + 1) % tips.length;
     setI(n);
+    setPicPin(null);
     photoReact(KIND[tips[n].k].pose);
   };
 
@@ -155,6 +164,8 @@ export default function DemoOverlay({ exId, onClose }) {
   const pos = nOf.indexOf(tip) + 1;
   const photoCoach = !!pack;
   const hasDemo = !!ex.demo;
+  const shownPic = picPin ?? tipPics[i] ?? 0;
+  const inActive = active?.items.some((it) => it.exId === ex.id);
 
   const style = leaving
     ? { transform: `translateY(${leaving * 110}%)`, opacity: 0.4, transition: 'transform 0.24s ease-in, opacity 0.24s' }
@@ -193,15 +204,32 @@ export default function DemoOverlay({ exId, onClose }) {
         <div className="do-demo">
           <TagsStage mode="demo" demo={ex.demo} showBubble={false} className="do-stage" onTap={next} />
         </div>
+      ) : pics ? (
+        <div className="do-pics">
+          <div className="do-pic-main">
+            {pics.map((src, k) => (
+              <img key={src} src={src} alt={k ? 'Finish position' : 'Start position'} draggable={false} className={k === shownPic ? 'on' : ''} />
+            ))}
+            <span className="do-pic-label">{shownPic ? '2 · Finish' : '1 · Start'}</span>
+          </div>
+          <div className="do-pic-thumbs">
+            {pics.map((src, k) => (
+              <button key={src} className={k === shownPic ? 'on' : ''} onClick={() => setPicPin(k)} aria-label={k ? 'Show finish position' : 'Show start position'}>
+                <img src={src} alt="" draggable={false} />
+                <span>{k ? '2 · Finish' : '1 · Start'}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       ) : (
         <p className="do-nodemo muted small">No animation for this one yet. Tags will walk you through it.</p>
       )}
 
-      <div className={`do-coach ${hasDemo ? '' : 'big'}`}>
+      <div className={`do-coach ${hasDemo || pics ? '' : 'big'}`}>
         <div className="do-tags">
           {photoCoach ? (
             <TagsStage mode="coach" showBubble={false} onTap={next} className="do-coach-stage" />
-          ) : hasDemo ? (
+          ) : hasDemo || pics ? (
             <button className="do-tags-badge" onClick={next} aria-label="Next tip">
               💪
             </button>
@@ -213,6 +241,7 @@ export default function DemoOverlay({ exId, onClose }) {
           <span className="do-bubble-k">
             {k.label}
             {tip.k !== 'end' && nOf.length > 1 ? ` ${pos}/${nOf.length}` : ''}
+            {pics && tip.k === 'step' ? ` · photo ${shownPic + 1}` : ''}
           </span>
           <span key={i} className="do-bubble-t">
             {tip.text}
@@ -221,6 +250,24 @@ export default function DemoOverlay({ exId, onClose }) {
             {i + 1}/{tips.length} · tap for {i === tips.length - 1 ? 'the start' : 'next'} ›
           </span>
         </button>
+      </div>
+      <div className="do-foot">
+        {onDetails && (
+          <button className="btn ghost small" onClick={() => onDetails(ex.id)}>
+            📈 History & details
+          </button>
+        )}
+        {active && !inActive && (
+          <button
+            className="btn ghost small"
+            onClick={() => {
+              activeOps.addItem(ex.id);
+              close(0);
+            }}
+          >
+            + Add to workout
+          </button>
+        )}
       </div>
       <div className="do-hint">Swipe up or down anywhere to close</div>
     </div>

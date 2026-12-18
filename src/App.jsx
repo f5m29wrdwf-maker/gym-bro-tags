@@ -49,7 +49,9 @@ export default function App() {
   const ui = {
     tab,
     setTab,
-    openExercise: (exId, ctx = {}) => setExercise({ exId, ctx }),
+    // Tapping an exercise anywhere opens the full-screen demo pop-up.
+    openExercise: (exId) => setDemo(exId),
+    openDetails: (exId, ctx = {}) => setExercise({ exId, ctx }),
     openSwap: (opts) => setSwap(opts),
     openPreview: (opts) => setPreview(opts),
     openPicker: (opts) => setPicker(opts),
@@ -113,7 +115,14 @@ export default function App() {
       <SwapSheet data={swap} onClose={() => setSwap(null)} />
       <PreviewSheet data={preview} onClose={() => setPreview(null)} />
       <PickerSheet data={picker} onClose={() => setPicker(null)} />
-      <DemoOverlay exId={demo} onClose={() => setDemo(null)} />
+      <DemoOverlay
+        exId={demo}
+        onClose={() => setDemo(null)}
+        onDetails={(exId) => {
+          setDemo(null);
+          setExercise({ exId, ctx: {} });
+        }}
+      />
       {sheetOpen ? <div className="sheet-lock" /> : null}
     </UI.Provider>
   );

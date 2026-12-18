@@ -282,3 +282,22 @@ select { margin: 8px 0; appearance: none; }
 .do-coach.big { align-items: flex-end; }
 .do-coach.big .do-tags { align-self: flex-end; flex-basis: 44%; height: 46vh; min-height: 0; }
 .do-coach.big .do-bubble { align-self: flex-start; margin-top: 8vh; }
+
+/* Step photos for exercises without an animation */
+.do-pics { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.do-pic-main { position: relative; flex: 1 1 auto; min-height: 120px; max-height: 34vh; border-radius: 16px; overflow: hidden; background: #000; }
+.do-pic-main img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.25s; pointer-events: none; }
+.do-pic-main img.on { opacity: 1; }
+.do-pic-label { position: absolute; left: 10px; top: 10px; background: rgba(0, 0, 0, 0.65); color: var(--gold); font-weight: 900; font-size: 13px; padding: 4px 10px; border-radius: 999px; }
+.do-pic-thumbs { display: flex; gap: 8px; flex: none; }
+.do-pic-thumbs button { flex: 1; display: flex; align-items: center; gap: 8px; padding: 4px; border-radius: 12px; background: var(--card2); border: 2px solid transparent; color: var(--muted); font-weight: 800; font-size: 13px; }
+.do-pic-thumbs button.on { border-color: var(--gold); color: var(--text); }
+.do-pic-thumbs img { width: 64px; height: 43px; object-fit: cover; border-radius: 8px; pointer-events: none; }
+.do-pics + .do-coach { min-height: 24vh; }
+.do-pics + .do-coach .do-tags { min-height: 24vh; }
+.do-foot { display: flex; gap: 8px; justify-content: center; padding-top: 4px; }
+.do-foot:empty { display: none; }
+.watch-demo { margin: 4px 0 12px; }
+.do-pics { flex: 0 1 auto; }
+.do-pic-main { aspect-ratio: 3 / 2; flex: 0 1 auto; max-height: 40vh; }
+.do-pics + .do-coach { flex: 1 1 auto; }

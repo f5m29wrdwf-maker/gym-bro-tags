@@ -123,3 +123,30 @@ describe('demo coach + new lines', () => {
       for (const k of ['poke', 'setMissed', 'workoutStart', 'skip', 'missed', 'burnerMiss']) expect(quip(k, false).text).not.toMatch(/fuck|shit|bitch|damn|bastard|pissed|ass\b/i);
   });
 });
+
+import { stepPics, picsForTips } from '../src/data/stepPics.js';
+import { LIBRARY } from '../src/data/exercises.js';
+import { existsSync } from 'node:fs';
+
+describe('step photos', () => {
+  it('every library exercise with photos points at real files', () => {
+    let n = 0;
+    for (const e of LIBRARY) {
+      const p = stepPics(e);
+      if (!p) continue;
+      n++;
+      for (const src of p) expect(existsSync('public/' + decodeURIComponent(src)), src).toBe(true);
+    }
+    expect(n).toBeGreaterThan(850);
+    for (const id of ['legPress', 'latPulldown', 'cableFly']) for (const src of stepPics(getExercise(id))) expect(existsSync('public/' + decodeURIComponent(src))).toBe(true);
+  });
+  it('setup steps show the start photo, the movement shows the finish', () => {
+    const tips = [
+      { k: 'step', text: 'Grab the bar. This will be your starting position.' },
+      { k: 'step', text: 'Pull the bar to your chest.' },
+      { k: 'step', text: 'Slowly return to the starting position.' },
+      { k: 'end', text: 'done' },
+    ];
+    expect(picsForTips(tips)).toEqual([0, 1, 0, 1]);
+  });
+});

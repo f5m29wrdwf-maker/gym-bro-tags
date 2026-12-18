@@ -30,6 +30,15 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,json}'],
+        globIgnores: ['steps/**'],
+        // Step photos download when first viewed, then work offline.
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.includes('/steps/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'step-photos', expiration: { maxEntries: 2000 } },
+          },
+        ],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },
     }),
