@@ -269,7 +269,7 @@ function createEngine() {
       props.abwheel.position.copy(mid);
       props.abwheel.position.y = 0.09;
     }
-    for (const k of ['bench', 'box', 'pullbar', 'dipbars', 'mat', 'inclineBench']) {
+    for (const k of ['bench', 'box', 'pullbar', 'dipbars', 'mat', 'inclineBench', 'pulldown', 'rowStation', 'lowbar', 'wall', 'legPress', 'extSeat']) {
       if (P[k] && props[k]) {
         const o = props[k];
         o.visible = true;
@@ -289,6 +289,59 @@ function createEngine() {
       line.userData.b = mid.clone();
       props.cableHandle.visible = true;
       props.cableHandle.position.copy(mid);
+    }
+    if (P.latbar) {
+      const b = props.latbar;
+      b.visible = true;
+      b.position.copy(mid);
+      const ax = lh.clone().sub(rh).normalize();
+      if (ax.lengthSq() > 0.1) b.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), ax);
+    }
+    // Two-cable setups (cable fly): each hand gets its own line from P.cables.l / P.cables.r
+    if (P.cables) {
+      const sets = [
+        [P.cables.l, lh, props.cableTower, props.cableLine, props.cableHandle],
+        [P.cables.r, rh, props.cableTower2, props.cableLine2, props.cableHandle2],
+      ];
+      for (const [anc, hand, tower, line, h] of sets) {
+        const a = new THREE.Vector3(...anc);
+        tower.visible = true;
+        tower.position.set(a.x + Math.sign(a.x) * 0.08, 0, a.z);
+        tower.children[1].position.y = a.y;
+        line.visible = true;
+        line.userData.a = a;
+        line.userData.b = hand.clone();
+        h.visible = true;
+        h.position.copy(hand);
+      }
+    }
+    // A cable line to a fixed pulley, without the stand-alone tower (stations draw their own frame)
+    if (P.pulley) {
+      const line = props.cableLine;
+      line.visible = true;
+      line.userData.a = new THREE.Vector3(...P.pulley);
+      line.userData.b = mid.clone();
+      if (!P.latbar) {
+        props.cableHandle.visible = true;
+        props.cableHandle.position.copy(mid);
+      }
+    }
+    if (P.footPlate || P.legRoller) {
+      const la = new THREE.Vector3().setFromMatrixPosition(J.lAnk.matrixWorld);
+      const ra = new THREE.Vector3().setFromMatrixPosition(J.rAnk.matrixWorld);
+      const am = la.add(ra).multiplyScalar(0.5);
+      if (P.footPlate) {
+        const fpl = props.footPlate;
+        fpl.visible = true;
+        fpl.position.copy(am).add(new THREE.Vector3(...(P.footPlate.offset || [0, 0, 0])));
+        fpl.rotation.set(P.footPlate.rotX || 0, 0, 0);
+      }
+      if (P.legRoller) {
+        const r = props.legRoller;
+        r.visible = true;
+        r.position.copy(am).add(new THREE.Vector3(...(P.legRoller.offset || [0, 0, 0])));
+        r.rotation.set(0, 0, Math.PI / 2);
+      }
     }
     if (P.jumprope) {
       const ang = phase * Math.PI * 2;

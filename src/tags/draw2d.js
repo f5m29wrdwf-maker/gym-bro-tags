@@ -248,7 +248,7 @@ export function createDrawer({ joints: J, props, camera }) {
     }
     return v;
   }
-  const FURNITURE = new Set(['bench', 'inclineBench', 'box', 'pullbar', 'dipbars', 'mat', 'cableTower']);
+  const FURNITURE = new Set(['bench', 'inclineBench', 'box', 'pullbar', 'dipbars', 'mat', 'cableTower', 'cableTower2', 'pulldown', 'rowStation', 'lowbar', 'wall', 'legPress', 'extSeat']);
 
   function propItems(ow) {
     const items = [];
@@ -276,7 +276,7 @@ export function createDrawer({ joints: J, props, camera }) {
           });
           continue;
         }
-        if (name === 'cableLine') {
+        if (name === 'cableLine' || name === 'cableLine2') {
           const a = proj(o.userData.a), b = proj(o.userData.b);
           items.push({
             depth: (a[2] + b[2]) / 2 + 0.3,
@@ -305,7 +305,7 @@ export function createDrawer({ joints: J, props, camera }) {
           const color = '#' + m.material.color.getHexString();
           const path = polyPath(h);
           items.push({
-            depth: depth + (furniture ? (name === 'mat' ? 5 : 0.35) : -0.01),
+            depth: depth + (furniture ? (name === 'mat' || name === 'wall' ? 5 : 0.35) : -0.01),
             draw(ctx) {
               ctx.lineJoin = 'round';
               ctx.strokeStyle = COLORS.outline;

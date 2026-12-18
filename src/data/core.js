@@ -85,17 +85,17 @@ export const CORE = [
     mistakes: ['Bouncing off the bottom foot.', 'Box too high so your knee caves.'],
   }),
   E('legPress', 'Leg Press', {
-    demo: null, pattern: 'squat', group: 'legs', muscles: ['quads', 'glutes'], equip: 'machine', inc: 20,
+    demo: 'legPress', pattern: 'squat', group: 'legs', muscles: ['quads', 'glutes'], equip: 'machine', inc: 20,
     cues: ['Feet shoulder-width, middle of the platform.', 'Lower until your knees hit about 90 degrees.', 'Lower back stays glued to the pad.', 'Don’t lock your knees out hard at the top.'],
     mistakes: ['Butt lifting off the seat at the bottom.', 'Ego weight with 3-inch reps.'],
   }),
   E('legCurl', 'Lying Leg Curl', {
-    demo: null, pattern: 'hamstringIso', group: 'legs', muscles: ['hamstrings'], equip: 'machine', inc: 5,
+    demo: 'legCurl', pattern: 'hamstringIso', group: 'legs', muscles: ['hamstrings'], equip: 'machine', inc: 5,
     cues: ['Pad just above your heels.', 'Hips pressed into the bench.', 'Curl hard, squeeze, then 2-3 seconds down.', 'Point toes up for more hamstring.'],
     mistakes: ['Hips popping up.', 'Swinging the weight.'],
   }),
   E('legExtension', 'Leg Extension', {
-    demo: null, pattern: 'quadIso', group: 'legs', muscles: ['quads'], equip: 'machine', inc: 5,
+    demo: 'legExtension', pattern: 'quadIso', group: 'legs', muscles: ['quads'], equip: 'machine', inc: 5,
     cues: ['Knee lined up with the machine pivot.', 'Kick up and squeeze your quads for a second.', 'Slow on the way down.', 'Grab the handles and stay in the seat.'],
     mistakes: ['Swinging the weight up.', 'Partial reps.'],
   }),
@@ -147,7 +147,7 @@ export const CORE = [
     mistakes: ['Shrugging your shoulders to your ears.', 'Going too deep if your shoulders hate it.'],
   }),
   E('cableFly', 'Cable Fly', {
-    demo: null, pattern: 'fly', group: 'chest', muscles: ['chest'], equip: 'cable', inc: 5,
+    demo: 'cableFly', pattern: 'fly', group: 'chest', muscles: ['chest'], equip: 'cable', inc: 5,
     cues: ['Pulleys at shoulder height, step forward to a staggered stance.', 'Soft elbows, arms open wide.', 'Bring your hands together in a hugging arc.', 'Squeeze 1 second.'],
     mistakes: ['Pressing instead of hugging.', 'Using your body to swing.'],
   }),
@@ -164,7 +164,7 @@ export const CORE = [
     mistakes: ['Craning your neck to “reach” the bar.', 'Swinging.'],
   }),
   E('latPulldown', 'Lat Pulldown', {
-    demo: null, pattern: 'vpull', group: 'back', muscles: ['lats', 'biceps'], equip: 'cable', inc: 10,
+    demo: 'latPulldown', pattern: 'vpull', group: 'back', muscles: ['lats', 'biceps'], equip: 'cable', inc: 10,
     cues: ['Thighs locked under the pad.', 'Slight lean back, chest up.', 'Pull the bar to your upper chest, elbows down and back.', 'Let it stretch all the way up.'],
     mistakes: ['Pulling behind your neck.', 'Rocking your whole body to move the weight.'],
   }),
@@ -179,12 +179,12 @@ export const CORE = [
     mistakes: ['Shrugging the weight up.', 'Twisting your torso.'],
   }),
   E('seatedCableRow', 'Seated Cable Row', {
-    demo: null, pattern: 'hpull', group: 'back', muscles: ['upper back', 'lats'], equip: 'cable', inc: 10,
+    demo: 'seatedCableRow', pattern: 'hpull', group: 'back', muscles: ['upper back', 'lats'], equip: 'cable', inc: 10,
     cues: ['Chest tall, slight knee bend.', 'Pull the handle to your belly button.', 'Squeeze your shoulder blades together.', 'Reach forward for the stretch without rounding.'],
     mistakes: ['Rocking back and forth.', 'Shrugging.'],
   }),
   E('invertedRow', 'Inverted Row', {
-    demo: null, pattern: 'hpull', group: 'back', muscles: ['upper back', 'lats', 'biceps'], equip: 'bar', bw: true,
+    demo: 'invertedRow', pattern: 'hpull', group: 'back', muscles: ['upper back', 'lats', 'biceps'], equip: 'bar', bw: true,
     cues: ['Hang under a bar or rings at waist height, heels on the floor.', 'Body in a straight plank line.', 'Pull your chest to the bar.', 'Feet further forward = harder.'],
     mistakes: ['Hips sagging.', 'Reaching with your chin.'],
   }),
@@ -206,17 +206,17 @@ export const CORE = [
     mistakes: ['Lowering only halfway.', 'Arching your back.'],
   }),
   E('pikePushUp', 'Pike Push-Up', {
-    demo: null, pattern: 'vpush', group: 'shoulders', muscles: ['shoulders', 'triceps'], equip: 'bodyweight', bw: true,
+    demo: 'pikePushUp', pattern: 'vpush', group: 'shoulders', muscles: ['shoulders', 'triceps'], equip: 'bodyweight', bw: true,
     cues: ['Hips high, body in an upside-down V.', 'Lower the top of your head toward the floor in front of your hands.', 'Press back up.', 'Feet on a box to make it harder.'],
     mistakes: ['Turning it into a regular push-up.', 'Elbows flared straight out.'],
   }),
   E('wallHandstandHold', 'Wall Handstand Hold', {
-    demo: null, pattern: 'vpush', group: 'shoulders', muscles: ['shoulders', 'triceps', 'core'], equip: 'bodyweight', bw: true, unit: 'sec',
+    demo: 'wallHandstandHold', pattern: 'vpush', group: 'shoulders', muscles: ['shoulders', 'triceps', 'core'], equip: 'bodyweight', bw: true, unit: 'sec',
     cues: ['Kick up with your chest facing the wall, or walk your feet up the wall.', 'Lock your elbows, push the floor away, shrug up toward your ears.', 'Squeeze your glutes and abs: no banana back.', 'Come down under control.'],
     mistakes: ['Bent elbows.', 'Collapsing into your lower back.'],
   }),
   E('ytwRaise', 'Prone Y-T-W Raise', {
-    demo: null, pattern: 'rearDelt', group: 'shoulders', muscles: ['rear delts', 'upper back'], equip: 'bodyweight', bw: true,
+    demo: 'ytwRaise', pattern: 'rearDelt', group: 'shoulders', muscles: ['rear delts', 'upper back'], equip: 'bodyweight', bw: true,
     cues: ['Lie face down, arms overhead, thumbs up.', 'Lift into a Y, then a T, then a W. That’s 1 rep.', 'Squeeze your shoulder blades on every letter.', 'Slow and strict. Holding light plates makes it harder.'],
     mistakes: ['Lifting with your lower back.', 'Rushing through the letters.'],
   }),
@@ -263,12 +263,12 @@ export const CORE = [
     mistakes: ['Elbows flaring.', 'Hips sagging.'],
   }),
   E('underhandInvertedRow', 'Underhand Inverted Row', {
-    demo: null, pattern: 'biceps', group: 'arms', muscles: ['biceps', 'upper back'], equip: 'bar', bw: true,
+    demo: 'underhandInvertedRow', pattern: 'biceps', group: 'arms', muscles: ['biceps', 'upper back'], equip: 'bar', bw: true,
     cues: ['Palms facing you on a low bar, heels on the floor.', 'Body in a straight plank line.', 'Pull your chest to the bar, think “curl with your whole body”.', 'Slow 3-second lower to torch the biceps.'],
     mistakes: ['Hips sagging.', 'Short reps.'],
   }),
   E('benchDip', 'Bench Dip', {
-    demo: null, pattern: 'triceps', group: 'arms', muscles: ['triceps'], equip: 'bodyweight', bw: true,
+    demo: 'benchDip', pattern: 'triceps', group: 'arms', muscles: ['triceps'], equip: 'bodyweight', bw: true,
     cues: ['Hands on a bench or chair behind you, fingers forward.', 'Keep your butt close to the bench.', 'Lower until your elbows hit 90 degrees.', 'Feet up on another chair to make it harder.'],
     mistakes: ['Shoulders rolling forward at the bottom.', 'Elbows flaring out.'],
   }),

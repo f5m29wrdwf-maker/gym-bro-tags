@@ -6,7 +6,7 @@ savage 2D cartoon gym-bro coach, **Gym Bro Tags**, who flexes, roasts you, and d
 ## What it does
 
 - **Exercise library:** 950+ exercises (gym + bodyweight + cardio + mobility), searchable by muscle and equipment.
-- **57 exercises with animated form demos:** tap ▶ and a full-screen demo pops up. Tags performs the move while coaching you through tips, steps and mistakes (tap his bubble for the next one). Close with ✕ or a swipe up or down. Exercises without an animation show start and finish photos (Free Exercise DB) while Tags walks you through each step.
+- **69 exercises with animated form demos:** tap ▶ and a full-screen demo pops up. Tags performs the move while coaching you through tips, steps and mistakes (tap his bubble for the next one). Close with ✕ or a swipe up or down. Exercises without an animation show start and finish photos (Free Exercise DB) while Tags walks you through each step.
 - **Plans built for an athletic look:** 4-Day Athletic Split, 3-Day Full Body, or 3-Day Bodyweight, about 45 min each.
   Switch programs any time, reshuffle exercises, or edit any day (swap, add, remove, reorder, sets × reps).
 - **Focus workouts:** abs only, arms, legs, chest, back, shoulders, full body, Quick 20, in gym or bodyweight mode. Quick (4 random exercises, 15–20 min) or Full (~45 min), avoiding what you did last time.

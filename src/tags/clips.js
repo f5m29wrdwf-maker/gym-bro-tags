@@ -246,6 +246,53 @@ const skAir = { hipsPos: [0, 1.06, 0], spine: [0.25, 0, 0], ...feet(0.15, 0, 0.3
 const jrDown = { ...feet(0.1, 0, FLOOR, [0.15, 0, 0]), hipsPos: [0, 0.92, 0], hand: { t: [0.3, 0.98, 0.14], pole: [0.2, 0, -1] } };
 const jrUp = { ...feet(0.1, 0, FLOOR + 0.08, [0.45, 0, 0]), hipsPos: [0, 1.0, 0], hand: { t: [0.31, 1.0, 0.16], pole: [0.2, 0, -1] } };
 
+// ---------- machines, cables & bodyweight extras ----------
+const SIT_LEGS = { lFootFK: true, rFootFK: true, hip: [-1.5, 0, 0.1], knee: [1.5, 0, 0], ank: [0.05, 0, 0] };
+// lat pulldown: sitting, knees under the roller, bar overhead -> upper chest
+const lpdTop = { hipsPos: [0, 0.5, 0], spine: [-0.06, 0, 0], ...SIT_LEGS, hand: { t: [0.42, 1.55, 0.02], pole: [1, -0.3, 0] } };
+const lpdBot = { ...lpdTop, spine: [-0.22, 0, 0], chest: [-0.08, 0, 0], neck: [0.1, 0, 0], hand: { t: [0.36, 1.12, 0.2], pole: [1, -1, -0.5] } };
+// seated cable row: legs out to the foot plate, arms long -> elbows back
+const scrLegs = { lFootFK: true, rFootFK: true, hip: [-1.32, 0, 0.12], knee: [0.45, 0, 0], ank: [-0.55, 0, 0] };
+const scrStart = { hipsPos: [0, 0.48, -0.08], spine: [0.22, 0, 0], neck: [-0.15, 0, 0], ...scrLegs, hand: { t: [0.12, 0.62, 0.66], pole: [0.4, -0.2, -1] } };
+const scrEnd = { ...scrStart, spine: [-0.06, 0, 0], neck: [0, 0, 0], hand: { t: [0.15, 0.68, 0.16], pole: [0.6, 0, -1] } };
+// inverted row: heels on the floor, body straight, chest to the low bar
+const irLegs = { lFootFK: true, rFootFK: true, hip: [0, 0, 0.03], knee: [0.02, 0, 0], ank: [-0.6, 0, 0] };
+const irBot = { hipsPos: [0, 0.28, 0.31], hipsRot: [-1.36, 0, 0], neck: [0.25, 0, 0], ...irLegs, hand: { t: [0.32, 0.92, -0.02], pole: [1, -0.5, 0] } };
+const irTop = { ...irBot, hipsPos: [0, 0.585, 0.44], hipsRot: [-0.98, 0, 0], neck: [0.15, 0, 0], hand: { t: [0.32, 0.92, -0.02], pole: [1, 0.5, 0.6] } };
+const uirBot = { ...irBot, hand: { t: [0.17, 0.92, -0.02], pole: [0.5, -0.5, 0.6] } };
+const uirTop = { ...irTop, hand: { t: [0.17, 0.92, -0.02], pole: [0.3, 0, 1] } };
+// pike push-up: hips high, head drops between the hands
+const pikeFeet = { foot: { t: [0.13, 0.08, -0.62], pole: [0, 1, 0], rot: [0.9, 0, 0] } };
+const pikeTop = { hipsPos: [0, 0.98, -0.32], hipsRot: [2.15, 0, 0], neck: [-0.35, 0, 0], ...pikeFeet, hand: { t: [0.3, 0.05, 0.42], pole: [1, 1, 0] } };
+const pikeBot = { ...pikeTop, hipsPos: [0, 0.8, -0.2], hipsRot: [2.3, 0, 0], neck: [-0.55, 0, 0], hand: { t: [0.3, 0.05, 0.42], pole: [1, 0.3, -0.6] } };
+// wall handstand hold: upside down, chest to the wall
+const hsLegs = { lFootFK: true, rFootFK: true, hip: [0.02, 0, 0.03], knee: [0.02, 0, 0], ank: [-0.4, 0, 0] };
+const handstand = { hipsPos: [0, 1.36, -0.12], hipsRot: [PI - 0.1, 0, 0], neck: [-0.55, 0, 0], ...hsLegs, hand: { t: [0.27, 0.05, 0.1], pole: [0, 0, -1] } };
+// leg press: reclined, feet on the plate, knees toward the chest -> legs long
+const lpBase = { hipsPos: [0, 0.48, 0.05], hipsRot: [-0.85, 0, 0], neck: [0.3, 0, 0], hand: { t: [0.3, 0.42, 0.18], pole: [1, 0, -1] } };
+const lprBot = { ...lpBase, foot: { t: [0.16, 0.86, 0.66], pole: [0.4, 1, 0.3], rot: [-0.7, 0, 0] } };
+const lprTop = { ...lpBase, foot: { t: [0.16, 1.16, 1.08], pole: [0.4, 1, 0.3], rot: [-0.7, 0, 0] } };
+// leg curl: face down on the bench, heels to the glutes
+const lcLegs = { lFootFK: true, rFootFK: true, hip: [0.05, 0, 0.04], ank: [-0.3, 0, 0] };
+const lcDown = { hipsPos: [0, 0.6, -0.05], hipsRot: [PI / 2, 0, 0], neck: [-0.45, 0, 0], ...lcLegs, knee: [0.08, 0, 0], hand: { t: [0.2, 0.47, 0.66], pole: [1, 0.3, 0] } };
+const lcUp = { ...lcDown, knee: [1.85, 0, 0] };
+// leg extension: seated, shins hanging -> legs straight
+const leBase = { hipsPos: [0, 0.6, 0.02], spine: [-0.05, 0, 0], lFootFK: true, rFootFK: true, hip: [-1.5, 0, 0.08], ank: [-0.25, 0, 0], hand: { t: [0.3, 0.58, 0.05], pole: [1, 0, -1] } };
+const leDown = { ...leBase, knee: [1.45, 0, 0] };
+const leUp = { ...leBase, knee: [0.1, 0, 0] };
+// cable fly (standing crossover): arms wide -> hands meet in front
+const cfStart = { ...feet(0.16), spine: [0.18, 0, 0], neck: [-0.12, 0, 0], hand: { t: [0.85, 1.42, -0.1], pole: [0.2, -1, -0.4] } };
+const cfEnd = { ...cfStart, hand: { t: [0.07, 1.12, 0.5], pole: [1, -0.4, -0.3] } };
+// Y-T-W raise: face down on the mat, arms make a Y, then a T, then a W
+const prone = { hipsPos: [0, 0.13, -0.2], hipsRot: [PI / 2, 0, 0], neck: [-0.4, 0, 0], lFootFK: true, rFootFK: true, hip: [0, 0, 0.04], knee: [0.05, 0, 0], ank: [-1.2, 0, 0] };
+const ytwY = { ...prone, chest: [-0.12, 0, 0], hand: { t: [0.45, 0.33, 0.95], pole: [1, 1, 0] } };
+const ytwT = { ...prone, chest: [-0.12, 0, 0], hand: { t: [0.8, 0.3, 0.3], pole: [0, 1, 1] } };
+const ytwW = { ...prone, chest: [-0.15, 0, 0], hand: { t: [0.38, 0.3, 0.38], pole: [1, 1, -0.4] } };
+const ytwRest = { ...prone, hand: { t: [0.45, 0.06, 0.85], pole: [1, 1, 0] } };
+// bench dip: hands on the bench behind, legs long, dip down
+const bdTop = { hipsPos: [0, 0.6, -0.12], spine: [0.05, 0, 0], foot: { t: [0.14, FLOOR, 0.72], pole: [0.2, 1, 0.5] }, hand: { t: [0.22, 0.47, -0.42], pole: [0, 0.2, -1] } };
+const bdBot = { ...bdTop, hipsPos: [0, 0.3, -0.16], spine: [0.12, 0, 0], neck: [-0.1, 0, 0] };
+
 export const CLIPS = {
   // legs & glutes
   squat: { dur: 3.2, cam: Q_CAM, face: 'neutral', props: { barbell: {} }, keys: rep(sqTop, sqBot) },
@@ -259,6 +306,9 @@ export const CLIPS = {
   hipThrust: { dur: 2.8, cam: SIDE_CAM, face: 'neutral', props: { barbell: {}, bench: { pos: [0, 0, -0.34], rotY: PI / 2 } }, keys: rep(htBot, htTop, 0.1, 0.15) },
   gluteBridge: { dur: 2.6, cam: FLOOR_CAM, face: 'neutral', props: { mat: {} }, keys: rep(gbBot, gbTop, 0.1, 0.15) },
   stepUp: { dur: 3.6, cam: SIDE_CAM, face: 'neutral', props: { box: { pos: [0, 0, 0.47] } }, keys: [[0, suFloor], [0.25, suOne], [0.55, suTop], [0.8, suOne]] },
+  legPress: { dur: 3, cam: { pos: [3.2, 1.4, 1.3], target: [0, 0.75, 0.45], fov: 42 }, face: 'neutral', props: { legPress: {}, footPlate: { offset: [0, 0.03, 0.05], rotX: -0.85 } }, keys: rep(lprTop, lprBot) },
+  legCurl: { dur: 2.6, cam: { pos: [3.0, 1.5, 1.0], target: [0, 0.6, -0.3], fov: 40 }, face: 'neutral', props: { bench: { pos: [0, 0, 0.0] }, legRoller: { offset: [0, 0.08, 0] } }, keys: rep(lcDown, lcUp) },
+  legExtension: { dur: 2.6, cam: { pos: [3.0, 1.3, 1.4], target: [0, 0.65, 0.15], fov: 40 }, face: 'neutral', props: { extSeat: {}, legRoller: { offset: [0, 0.02, 0.08] } }, keys: rep(leDown, leUp) },
   calfRaise: { dur: 2, cam: SIDE_CAM, face: 'neutral', props: { dumbbells: { rot: [0, PI / 2, 0] } }, keys: rep(cr(false), cr(true), 0.1, 0.15, 0.45) },
   kbSwing: { dur: 1.8, cam: SIDE_CAM, face: 'grin', props: { kettlebell: {} }, keys: [[0, kbBot], [0.45, kbTop], [0.55, kbTop]] },
   boxJump: { dur: 3.2, cam: SIDE_CAM, face: 'grin', props: { box: { pos: [0, 0, 0.62] } }, keys: [[0, bxStand], [0.15, bxLoad], [0.28, bxAir], [0.4, bxLand], [0.58, bxTop], [0.78, bxTop], [0.86, { ...bxStand, hipsPos: [0, 0.935, 0] }]] },
@@ -271,6 +321,10 @@ export const CLIPS = {
   overheadPress: { dur: 3, cam: Q_CAM, face: 'neutral', props: { barbell: {} }, keys: rep(ohpRack, ohpTop) },
   dbShoulderPress: { dur: 3, cam: FRONT_CAM, face: 'neutral', props: { dumbbells: {} }, keys: rep(dspBot, dspTop) },
   lateralRaise: { dur: 2.6, cam: FRONT_CAM, face: 'neutral', props: { dumbbells: {} }, keys: rep(lrBot, lrTop) },
+  pikePushUp: { dur: 2.8, cam: { pos: [3.0, 1.2, 0.9], target: [0, 0.55, -0.05], fov: 40 }, face: 'neutral', props: { mat: {} }, keys: rep(pikeTop, pikeBot) },
+  wallHandstandHold: { dur: 3, cam: { pos: [3.6, 1.3, 0.25], target: [0, 1.08, -0.15], fov: 46 }, face: 'neutral', props: { wall: { pos: [0, 0, -0.42] } }, keys: [[0, handstand], [0.5, { ...handstand, hipsPos: [0, 1.35, -0.13] }]] },
+  cableFly: { dur: 3, cam: { pos: [1.4, 1.5, 3.4], target: [0, 1.15, 0], fov: 42 }, face: 'neutral', props: { cables: { l: [1.0, 1.95, -0.25], r: [-1.0, 1.95, -0.25] } }, keys: rep(cfStart, cfEnd) },
+  benchDip: { dur: 2.6, cam: { pos: [3.0, 1.2, 1.4], target: [0, 0.5, 0.0], fov: 40 }, face: 'neutral', props: { bench: { pos: [0, 0, -0.5], rotY: PI / 2 } }, keys: rep(bdTop, bdBot) },
   pushUp: { dur: 2.6, cam: FLOOR_CAM, face: 'neutral', props: { mat: {} }, keys: rep(puTop, puBot, 0.1, 0.05, 0.5) },
   diamondPushUp: { dur: 2.6, cam: FLOOR_CAM, face: 'neutral', props: { mat: {} }, keys: rep(dpuTop, dpuBot, 0.1, 0.05, 0.5) },
   dips: { dur: 2.8, cam: { pos: [2.6, 1.6, 2.4], target: [0, 1.15, 0], fov: 36 }, face: 'neutral', props: { dipbars: {} }, keys: rep(dipTop, dipBot) },
@@ -280,6 +334,10 @@ export const CLIPS = {
   chinUp: { dur: 3, cam: HANG_CAM, face: 'neutral', props: { pullbar: {} }, keys: rep(chinBot, chinTop, 0.15, 0.1) },
   barbellRow: { dur: 2.6, cam: SIDE_CAM, face: 'neutral', props: { barbell: {} }, keys: rep(rowBot, rowTop) },
   dbRow: { dur: 2.6, cam: SIDE_CAM, face: 'neutral', props: { dumbbells: { rot: [0, PI / 2, 0] } }, keys: rep({ ...rowBot, hand: { ...rowBot.hand, t: [0.22, 0.5, 0.18] } }, { ...rowTop, hand: { ...rowTop.hand, t: [0.24, 0.86, 0.02] } }) },
+  latPulldown: { dur: 3, cam: { pos: [3.0, 1.55, 1.9], target: [0, 1.1, 0], fov: 42 }, face: 'neutral', props: { pulldown: {}, latbar: {}, pulley: [0, 2.2, -0.05] }, keys: rep(lpdTop, lpdBot) },
+  seatedCableRow: { dur: 2.8, cam: { pos: [3.2, 1.3, 1.4], target: [0, 0.6, 0.35], fov: 38 }, face: 'neutral', props: { rowStation: {}, pulley: [0, 0.32, 0.92] }, keys: rep(scrStart, scrEnd) },
+  invertedRow: { dur: 2.8, cam: { pos: [3.0, 1.3, 1.8], target: [0, 0.65, 0.3], fov: 40 }, face: 'neutral', props: { lowbar: {} }, keys: rep(irBot, irTop) },
+  underhandInvertedRow: { dur: 2.8, cam: { pos: [3.0, 1.3, 1.8], target: [0, 0.65, 0.3], fov: 40 }, face: 'neutral', props: { lowbar: {} }, keys: rep(uirBot, uirTop) },
   facePull: { dur: 2.6, cam: { pos: [-2.4, 1.7, 2.8], target: [0, 1.3, 0.4], fov: 38 }, face: 'neutral', props: { cable: { anchor: fpAnchor } }, keys: rep(fpStart, fpEnd) },
 
   // arms
@@ -289,6 +347,8 @@ export const CLIPS = {
   skullCrusher: { dur: 2.8, cam: BENCH_CAM, face: 'neutral', props: { barbell: {}, bench: { pos: [0, 0, -0.1] } }, keys: rep(scTop, scBot) },
   overheadExtension: { dur: 2.8, cam: Q_CAM, face: 'neutral', props: { dumbbell: { axis: [0, 1, 0], dy: 0.03 } }, keys: rep(oheBot, oheTop) },
   tricepPushdown: { dur: 2.4, cam: { pos: [2.8, 1.4, 1.6], target: [0, 1.15, 0.2], fov: 36 }, face: 'neutral', props: { cable: { anchor: pdAnchor } }, keys: rep(pdTop, pdBot) },
+
+  ytwRaise: { dur: 4.5, cam: { pos: [0, 2.3, 2.2], target: [0, 0.1, 0.15], fov: 40 }, face: 'neutral', props: { mat: {} }, keys: [[0, ytwRest], [0.08, ytwY], [0.25, ytwY], [0.33, ytwRest], [0.41, ytwT], [0.58, ytwT], [0.66, ytwRest], [0.74, ytwW], [0.91, ytwW]] },
 
   // core
   plank: { dur: 3, cam: FLOOR_CAM, face: 'neutral', props: { mat: {} }, keys: [[0, plank], [0.5, { ...plank, hipsPos: [0, 0.275, -0.46] }]] },
