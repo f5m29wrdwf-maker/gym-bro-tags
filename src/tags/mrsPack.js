@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
 const DB = 'gym-bro-tags-photos';
 const STORE = 'pack';
 const KEY = 'mrs-v1';
-export const MRS_POSES = ['hips', 'smile', 'heart', 'flex', 'blowKiss', 'cheer', 'kiss'];
+export const MRS_POSES = ['hips', 'smile', 'heart', 'flex', 'blowKiss', 'cheer', 'kiss', 'squeeze'];
 
 let pack = null; // { ref, poses: { name: { url, w, h, top, hx, lipX?, lipY? } } }
 const subs = new Set();

@@ -14,10 +14,11 @@ const CHEEK = { thumbsUp: [142, 95], armsCrossed: [85, 95] };
 // What she does at each moment: [her pose, the line pool]
 function plan(moment, hasTags, mrs) {
   const can = (p) => !!mrs.poses[p] && (p !== 'kiss' || hasTags);
+  const sq = ['squeeze', 'mrsSqueeze'];
   const options = {
-    set: [['kiss', 'mrsHype'], ['flex', 'mrsHype'], ['heart', 'mrsSet'], ['blowKiss', 'mrsSet'], ['cheer', 'mrsSet']],
-    done: [['kiss', 'mrsDone'], ['cheer', 'mrsDone'], ['heart', 'mrsDone'], ['kiss', 'mrsHype']],
-    hello: [['kiss', 'mrsHype']],
+    set: [sq, sq, ['kiss', 'mrsHype'], ['flex', 'mrsHype'], ['heart', 'mrsSet'], ['blowKiss', 'mrsSet'], ['cheer', 'mrsSet']],
+    done: [sq, ['kiss', 'mrsDone'], ['cheer', 'mrsDone'], ['heart', 'mrsDone'], ['kiss', 'mrsHype']],
+    hello: [sq, ['kiss', 'mrsHype']],
   }[moment] || [['smile', 'mrsHype']];
   let ok = options.filter(([p]) => can(p));
   if (!ok.length) ok = [[can('blowKiss') ? 'blowKiss' : Object.keys(mrs.poses)[0], options[0][1]]];
@@ -68,7 +69,14 @@ export function MrsCameo() {
   let her = null;
   let kissAt = null;
 
-  if (tags && W) {
+  let duo = false;
+  if (q.duo && W) {
+    // one photo with both of them: pin it to the right edge (his arm runs off the photo there)
+    duo = true;
+    const w = Math.min(W, (H * 0.96 * q.w) / q.h);
+    const h = (w * q.h) / q.w;
+    her = { left: W - w, top: H - h, scale: w / q.w };
+  } else if (tags && W) {
     const p = tags.poses[scene.tagsPose] || tags.poses.flex;
     const cx = W * 0.68;
     const tLeft = cx - p.hx * p.w * s;
@@ -89,8 +97,9 @@ export function MrsCameo() {
   } else if (W) {
     her = { left: W * 0.5 - q.hx * q.w * s, top: floor - q.h * s };
   }
-  const herHeadX = her ? her.left + q.hx * q.w * s : W / 2;
-  const herHeadY = her ? her.top + (q.top || 0) * s : headTop;
+  const hs = her?.scale || s;
+  const herHeadX = her ? her.left + q.hx * q.w * hs : W / 2;
+  const herHeadY = her ? her.top + (q.top || 0) * hs : headTop;
   const bubbleLeft = Math.max(10, Math.min(W - 250, herHeadX - 110));
   const leaving = !c;
 
@@ -101,13 +110,13 @@ export function MrsCameo() {
         <>
           <img
             key={shown.id}
-            className={`mc-her ${scene.pose === 'kiss' ? 'kiss' : ''} ${her.behind ? 'behind' : ''}`}
+            className={`mc-her ${scene.pose === 'kiss' ? 'kiss' : ''} ${her.behind ? 'behind' : ''} ${duo ? 'duo' : ''}`}
             src={q.url}
             alt="Mrs. Tags"
             draggable={false}
-            style={{ left: her.left, top: her.top, width: q.w * s, height: q.h * s, clipPath: her.clip }}
+            style={{ left: her.left, top: her.top, width: q.w * hs, height: q.h * hs, clipPath: her.clip }}
           />
-          {tagsEl}
+          {!duo && tagsEl}
           {kissAt && (
             <div className="mc-kiss" style={{ left: kissAt.x, top: kissAt.y }}>
               <span className="mc-mwah">MWAH!</span>
@@ -119,10 +128,10 @@ export function MrsCameo() {
             </div>
           )}
           {!kissAt && (
-            <div className="mc-kiss" style={{ left: herHeadX, top: herHeadY + 40 }}>
+            <div className="mc-kiss" style={duo ? { left: her.left + q.squeezeX * q.w * hs, top: her.top + q.squeezeY * q.h * hs } : { left: herHeadX, top: herHeadY + 40 }}>
               {[0, 1, 2].map((k) => (
                 <span key={k} className="mc-heart" style={{ '--dx': `${(k - 1) * 26}px`, animationDelay: `${0.4 + k * 0.15}s` }}>
-                  {scene.pose === 'cheer' || scene.pose === 'flex' ? '✨' : '💕'}
+                  {duo ? ['💪', '😍', '🔥'][k] : scene.pose === 'cheer' || scene.pose === 'flex' ? '✨' : '💕'}
                 </span>
               ))}
             </div>

@@ -145,6 +145,16 @@ export const QUIPS = {
     'That’s my man! One more set!',
     '!Who the hell taught you to lift like that? Oh right. Tags.',
   ],
+  mrsSqueeze: [
+    'Feel this arm! It’s like squeezing a rock. A hot rock.',
+    '!Holy shit, babe, it barely fits in my hands.',
+    'I can’t even get my hands around it. Unreal.',
+    'Is this legal? Asking for me.',
+    'Flex it again. For science.',
+    '!This bicep is fucking ridiculous. I love it.',
+    'Gun show’s open and I’ve got front row seats.',
+    'Squeeze test passed. Rock solid. 💪',
+  ],
   mrsDone: [
     'You DID it! Come here, sweaty. 😘',
     '!Workout done. You’ve earned the right to flex in every damn mirror.',

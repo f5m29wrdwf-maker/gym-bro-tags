@@ -12,6 +12,7 @@ describe('Mrs. Tags', () => {
     expect(validateMrsPack({ kind: 'mrs-tags-pack', version: 1, poses: { moonwalk: pose } })).toMatch(/Unknown pose/);
     expect(validateMrsPack({ kind: 'mrs-tags-pack', version: 1, poses: { heart: { ...pose, w: 0 } } })).toMatch(/damaged/);
     expect(MRS_POSES).toContain('kiss');
+    expect(MRS_POSES).toContain('squeeze');
   });
   it('stays quiet without a pack', () => {
     expect(hasMrsPack()).toBe(false);
@@ -22,6 +23,6 @@ describe('Mrs. Tags', () => {
     expect(QUIPS.mrsSet.length).toBeGreaterThan(0);
     expect(QUIPS.mrsDone.length).toBeGreaterThan(0);
     for (let i = 0; i < 300; i++)
-      for (const k of ['mrsHype', 'mrsSet', 'mrsDone']) expect(quip(k, false).text).not.toMatch(/fuck|shit|bitch|damn|bastard|pissed|ass\b/i);
+      for (const k of ['mrsHype', 'mrsSet', 'mrsDone', 'mrsSqueeze']) expect(quip(k, false).text).not.toMatch(/fuck|shit|bitch|damn|bastard|pissed|ass\b/i);
   });
 });
