@@ -239,7 +239,7 @@ select { margin: 8px 0; appearance: none; }
 @media (prefers-reduced-motion: reduce) { .tags-pose.on, .tags-pose.on.bump { animation: none; } }
 
 /* Full-screen demo pop-up */
-.demo-overlay { position: fixed; inset: 0; z-index: 95; background: radial-gradient(ellipse at 50% 30%, #241f12, #0b0b0d 70%); display: flex; flex-direction: column; padding: calc(var(--safe-t) + 6px) 14px calc(var(--safe-b) + 10px); touch-action: none; user-select: none; -webkit-user-select: none; animation: do-in 0.26s cubic-bezier(0.2, 1, 0.4, 1); }
+.demo-overlay { position: fixed; inset: 0; z-index: 95; background: radial-gradient(ellipse at 50% 30%, #241f12, #0b0b0d 70%); display: flex; flex-direction: column; padding: calc(var(--safe-t) + 6px) 14px calc(var(--safe-b) + 10px); touch-action: none; overscroll-behavior: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; animation: do-in 0.26s cubic-bezier(0.2, 1, 0.4, 1); }
 @keyframes do-in { from { transform: translateY(40px); opacity: 0; } }
 .do-head { display: flex; align-items: center; gap: 10px; padding: 10px 0 6px; position: relative; }
 .do-grab { position: absolute; left: 50%; top: 0; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: #444; }

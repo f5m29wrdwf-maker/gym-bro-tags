@@ -32,6 +32,30 @@ export default function DemoOverlay({ exId, onClose }) {
   const [leaving, setLeaving] = useState(0); // -1 up, 1 down
   const drag = useRef(null);
   const moved = useRef(false);
+  const root = useRef(null);
+  const gesture = useRef(null);
+
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const ts = (e) => e.touches.length === 1 && gesture.current.start(e.touches[0].clientY);
+    const tm = (e) => {
+      if (e.touches.length !== 1) return;
+      if (gesture.current.move(e.touches[0].clientY)) e.preventDefault(); // stop Safari from scrolling/cancelling
+    };
+    const te = (e) => gesture.current.end(e.changedTouches[0]?.clientY);
+    const tc = () => gesture.current.end();
+    el.addEventListener('touchstart', ts, { passive: true });
+    el.addEventListener('touchmove', tm, { passive: false });
+    el.addEventListener('touchend', te);
+    el.addEventListener('touchcancel', tc);
+    return () => {
+      el.removeEventListener('touchstart', ts);
+      el.removeEventListener('touchmove', tm);
+      el.removeEventListener('touchend', te);
+      el.removeEventListener('touchcancel', tc);
+    };
+  }, [exId]);
 
   useEffect(() => {
     setI(0);
@@ -61,31 +85,43 @@ export default function DemoOverlay({ exId, onClose }) {
     photoReact(KIND[tips[n].k].pose);
   };
 
-  const onDown = (e) => {
+  // Swipe gesture. Fingers use native touch events (iPhone Safari cancels pointer
+  // events mid-swipe); the mouse uses pointer events.
+  const start = (y) => {
     if (leaving) return;
-    drag.current = { y: e.clientY, t: performance.now() };
+    drag.current = { y0: y, y, t: performance.now() };
     moved.current = false;
   };
-  const onMove = (e) => {
+  const move = (y) => {
+    if (!drag.current) return false;
+    drag.current.y = y;
+    const d = y - drag.current.y0;
+    if (Math.abs(d) > 8) moved.current = true;
+    setDy(d);
+    return true;
+  };
+  const end = (y = drag.current?.y) => {
     if (!drag.current) return;
-    const d = e.clientY - drag.current.y;
-    if (Math.abs(d) > 8 && !moved.current) {
-      moved.current = true;
-      // Keep tracking even if the finger leaves the screen edge.
+    const d = y - drag.current.y0;
+    const v = d / Math.max(1, performance.now() - drag.current.t);
+    drag.current = null;
+    if (Math.abs(d) > 90 || (Math.abs(d) > 30 && Math.abs(v) > 0.5)) close(d < 0 ? -1 : 1);
+    else setDy(0);
+  };
+  gesture.current = { start, move, end };
+
+  const isMouse = (e) => e.pointerType === 'mouse';
+  const onDown = (e) => isMouse(e) && start(e.clientY);
+  const onMove = (e) => {
+    if (!isMouse(e) || !drag.current) return;
+    if (!moved.current && Math.abs(e.clientY - drag.current.y0) > 8) {
       try {
         e.currentTarget.setPointerCapture(e.pointerId);
       } catch {}
     }
-    setDy(d);
+    move(e.clientY);
   };
-  const onUp = (e) => {
-    if (!drag.current) return;
-    const d = e.clientY - drag.current.y;
-    const v = d / Math.max(1, performance.now() - drag.current.t);
-    drag.current = null;
-    if (Math.abs(d) > 110 || (Math.abs(d) > 30 && Math.abs(v) > 0.6)) close(d < 0 ? -1 : 1);
-    else setDy(0);
-  };
+  const onUp = (e) => isMouse(e) && end(e.clientY);
 
   const tip = tips[i];
   const k = KIND[tip.k];
@@ -102,6 +138,7 @@ export default function DemoOverlay({ exId, onClose }) {
 
   return (
     <div
+      ref={root}
       className="demo-overlay"
       role="dialog"
       aria-label={`${ex.name} demo`}
