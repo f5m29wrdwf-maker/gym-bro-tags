@@ -36,24 +36,27 @@ export default function DemoOverlay({ exId, onClose }) {
   const gesture = useRef(null);
 
   useEffect(() => {
-    const el = root.current;
-    if (!el) return;
+    if (!exId) return;
+    // Listen on the whole document while the demo is open: the pop-up covers the
+    // screen, and this still hears the finger if iOS re-targets the touch.
+    const doc = document;
+    const opt = { capture: true, passive: false };
     const ts = (e) => e.touches.length === 1 && gesture.current.start(e.touches[0].clientY);
     const tm = (e) => {
       if (e.touches.length !== 1) return;
       if (gesture.current.move(e.touches[0].clientY)) e.preventDefault(); // stop Safari from scrolling/cancelling
     };
-    const te = (e) => gesture.current.end(e.changedTouches[0]?.clientY);
+    const te = () => gesture.current.end();
     const tc = () => gesture.current.cancel();
-    el.addEventListener('touchstart', ts, { passive: true });
-    el.addEventListener('touchmove', tm, { passive: false });
-    el.addEventListener('touchend', te);
-    el.addEventListener('touchcancel', tc);
+    doc.addEventListener('touchstart', ts, opt);
+    doc.addEventListener('touchmove', tm, opt);
+    doc.addEventListener('touchend', te, opt);
+    doc.addEventListener('touchcancel', tc, opt);
     return () => {
-      el.removeEventListener('touchstart', ts);
-      el.removeEventListener('touchmove', tm);
-      el.removeEventListener('touchend', te);
-      el.removeEventListener('touchcancel', tc);
+      doc.removeEventListener('touchstart', ts, opt);
+      doc.removeEventListener('touchmove', tm, opt);
+      doc.removeEventListener('touchend', te, opt);
+      doc.removeEventListener('touchcancel', tc, opt);
     };
   }, [exId]);
 
@@ -97,11 +100,19 @@ export default function DemoOverlay({ exId, onClose }) {
     drag.current.y = y;
     const d = y - drag.current.y0;
     if (Math.abs(d) > 8) moved.current = true;
+    // Far enough: close right away instead of waiting for the finger to lift
+    // (iPhone doesn't always tell us when it lifts).
+    if (Math.abs(d) > 100) {
+      drag.current = null;
+      close(d < 0 ? -1 : 1);
+      return true;
+    }
     setDy(d);
     return true;
   };
-  const end = (y = drag.current?.y) => {
+  const end = () => {
     if (!drag.current) return;
+    const y = drag.current.y;
     const d = y - drag.current.y0;
     const v = d / Math.max(1, performance.now() - drag.current.t);
     drag.current = null;
@@ -131,7 +142,11 @@ export default function DemoOverlay({ exId, onClose }) {
     }
     move(e.clientY);
   };
-  const onUp = (e) => isMouse(e) && end(e.clientY);
+  const onUp = (e) => {
+    if (!isMouse(e) || !drag.current) return;
+    drag.current.y = e.clientY;
+    end();
+  };
   const onCancel = (e) => isMouse(e) && cancel();
 
   const tip = tips[i];
