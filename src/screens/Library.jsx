@@ -40,18 +40,18 @@ export function ExerciseBrowser({ onPick, initialEquip = 'all' }) {
       <label className="toggle">
         <input type="checkbox" checked={demosOnly} onChange={(e) => setDemosOnly(e.target.checked)} /> Only exercises Tags demos in 3D
       </label>
-      <p className="muted small">{results.length} exercises</p>
-      <ul className="lib-list">
+      <p className="muted small result-count">{results.length} exercises</p>
+      <ul className="group-list">
         {results.slice(0, limit).map((e) => (
           <li key={e.id}>
-            <button className="lib-row" onClick={() => onPick(e.id)}>
+            <button className="group-row" onClick={() => onPick(e.id)}>
               <span>
                 <b>{e.name}</b>
                 <small>
                   {e.group} · {e.equip}
                 </small>
               </span>
-              {e.demo ? <span className="badge gold">▶ Tags</span> : <span className="chev">›</span>}
+              {e.demo ? <span className="demo-mark">▶ Demo</span> : <span className="chev" aria-hidden="true">›</span>}
             </button>
           </li>
         ))}

@@ -127,10 +127,10 @@ export default function Progress() {
 
       <h3 className="section">History</h3>
       {sorted.length ? (
-        <ul className="hist-list">
+        <ul className="group-list">
           {sorted.map((se) => (
             <li key={se.id}>
-              <button className="lib-row" onClick={() => setOpen(se)}>
+              <button className="group-row" onClick={() => setOpen(se)}>
                 <span>
                   <b>{se.title}</b>
                   <small>

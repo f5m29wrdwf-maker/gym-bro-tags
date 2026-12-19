@@ -69,17 +69,17 @@ export default function Home() {
 
       {active ? (
         <div className="card up-next glow">
-          <div className="eyebrow">In progress</div>
+          <div className="kicker">In progress</div>
           <h2>{active.title}</h2>
           <button className="btn primary big" onClick={ui.showWorkout}>
-            Resume workout ▶
+            Resume workout
           </button>
         </div>
       ) : (
         day && (
           <div className="card up-next glow">
-            <div className="eyebrow">
-              Up next · Day {plan.next % plan.days.length + 1} of {plan.days.length}
+            <div className="kicker">
+              Up next <span>Day {plan.next % plan.days.length + 1} of {plan.days.length}</span>
             </div>
             <h2>{day.name}</h2>
             <p className="muted">{day.focus} · ~{profile.minutes} min</p>
@@ -133,10 +133,10 @@ export default function Home() {
 
       <div className="card">
         <div className="row-between">
-          <h3>
-            {cur} lb → {goal} lb
+          <h3 className="weight-goal">
+            {cur} <small>lb</small> <span className="muted">to</span> {goal} <small>lb</small>
           </h3>
-          <span className="muted">{rate != null ? `${rate > 0 ? '+' : ''}${rate.toFixed(1)} lb/wk` : 'Weigh in to track'}</span>
+          <span className="muted small">{rate != null ? `${rate > 0 ? '+' : ''}${rate.toFixed(1)} lb/wk` : 'Weigh in to track'}</span>
         </div>
         <div className="bar">
           <div style={{ width: `${pct}%` }} />
