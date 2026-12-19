@@ -18,12 +18,20 @@ import { MrsCameo } from './tags/MrsCameo.jsx';
 const UI = createContext(null);
 export const useUI = () => useContext(UI);
 
+// Line icons for the tab bar (24×24, stroked in the tab's text colour).
+const ICONS = {
+  home: <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z" />,
+  train: <path d="M2.5 12h19M6 7.5v9M3.5 9v6M18 7.5v9M20.5 9v6" />,
+  library: <path d="M4 4h4v16H4zM10 4h4v16h-4zM15.5 5.2l3.4-.9 3.6 14.5-3.4.9z" />,
+  progress: <path d="M3.5 19.5h17M5 16l4.5-5 3.5 3 6-7M15 7h4v4" />,
+  me: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5" />,
+};
 const TABS = [
-  { id: 'home', label: 'Home', icon: '🏠' },
-  { id: 'train', label: 'Train', icon: '🏋️' },
-  { id: 'library', label: 'Library', icon: '📚' },
-  { id: 'progress', label: 'Progress', icon: '📈' },
-  { id: 'me', label: 'Me', icon: '👤' },
+  { id: 'home', label: 'Home' },
+  { id: 'train', label: 'Train' },
+  { id: 'library', label: 'Library' },
+  { id: 'progress', label: 'Progress' },
+  { id: 'me', label: 'Me' },
 ];
 
 export default function App() {
@@ -85,13 +93,15 @@ export default function App() {
         </main>
         {active && !showWorkout && (
           <button className="resume-bar" onClick={() => setShowWorkout(true)}>
-            ▶ Workout in progress: <b>{active.title}</b> <span>Resume</span>
+            Workout in progress: <b>{active.title}</b> <span>Resume</span>
           </button>
         )}
         <nav className="tabbar">
           {TABS.map((t) => (
-            <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>
-              <span className="tab-icon">{t.icon}</span>
+            <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
+              <svg className="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                {ICONS[t.id]}
+              </svg>
               <span>{t.label}</span>
             </button>
           ))}
