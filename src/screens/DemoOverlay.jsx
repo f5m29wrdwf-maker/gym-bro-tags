@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TagsStage } from '../tags/TagsStage.jsx';
 import { usePhotoPack, photoReact } from '../tags/photoPack.js';
-import { getExercise } from '../data/exercises.js';
+import { getExercise, useStepsLoaded } from '../data/exercises.js';
 import { stepPics, picsForTips } from '../data/stepPics.js';
 import { useStore } from '../store.js';
 import { activeOps } from '../logic/actions.js';
@@ -29,7 +29,8 @@ export function coachTips(ex) {
 export default function DemoOverlay({ exId, onClose, onDetails }) {
   const ex = exId ? getExercise(exId) : null;
   const pack = usePhotoPack();
-  const tips = useMemo(() => (ex ? coachTips(ex) : []), [exId]);
+  const stepsReady = useStepsLoaded();
+  const tips = useMemo(() => (ex ? coachTips(ex) : []), [exId, stepsReady]);
   const [i, setI] = useState(0);
   const [picPin, setPicPin] = useState(null); // photo the user tapped, until the next tip
   const active = useStore((s) => s.active);

@@ -1,4 +1,7 @@
 // Unified exercise lookup: curated core exercises + the 800+ public-domain Free Exercise DB.
+// library.json holds what every screen needs (names, muscles, equipment). The step-by-step
+// text is three quarters of the data and only read in demos and details, so it loads later.
+import { useSyncExternalStore } from 'react';
 import LIB_RAW from './library.json';
 import { CORE, CORE_BY_ID } from './core.js';
 
@@ -25,7 +28,6 @@ export const LIBRARY = LIB_RAW.map((x) => {
     muscles: [...x.primary, ...x.secondary],
     equip,
     bw: equip === 'bodyweight',
-    steps: x.steps,
     level: x.level,
     category: x.category,
     inc: equip === 'barbell' && legs ? 10 : 5,
@@ -35,6 +37,31 @@ export const LIBRARY = LIB_RAW.map((x) => {
 });
 
 const LIB_BY_ID = Object.fromEntries(LIBRARY.map((e) => [e.id, e]));
+
+let stepsPromise = null;
+const stepSubs = new Set();
+export function loadSteps() {
+  stepsPromise ||= import('./library-steps.json').then(({ default: steps }) => {
+    for (const e of LIBRARY) e.steps = steps[e.id] || [];
+    stepSubs.forEach((f) => f());
+  });
+  return stepsPromise;
+}
+export const stepsLoaded = () => !!LIBRARY[0]?.steps;
+export function onStepsLoaded(f) {
+  stepSubs.add(f);
+  return () => stepSubs.delete(f);
+}
+// Re-renders a screen once the steps arrive (and starts loading them if nothing has yet).
+export function useStepsLoaded() {
+  return useSyncExternalStore(
+    (f) => {
+      loadSteps();
+      return onStepsLoaded(f);
+    },
+    stepsLoaded
+  );
+}
 
 export const ALL = [...CORE, ...LIBRARY];
 

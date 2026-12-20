@@ -1,25 +1,49 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { getEngine } from './engine.js';
 import { quip } from '../logic/quips.js';
 import { getState } from '../store.js';
 import { loadPhotoPack, usePhotoPack, usePhotoPose, photoReact } from './photoPack.js';
 
 if (typeof window !== 'undefined') loadPhotoPack();
 
-// ---- engine access (if the canvas fails, Tags is text-only) ----
+// ---- engine access ----
+// The drawn Tags (and three.js under it) loads on demand, so the app opens without it.
+// If the canvas fails, Tags is text-only.
 let engine = null;
 let engineFailed = false;
+let enginePromise = null;
+const engineSubs = new Set();
+export function loadEngine() {
+  enginePromise ||= import('./engine.js')
+    .then(({ getEngine }) => {
+      engine = getEngine();
+      const eye = getState().profile?.eyeColor;
+      if (eye) engine.setEyeColor(eye);
+    })
+    .catch((e) => {
+      console.warn('3D unavailable', e);
+      engineFailed = true;
+    })
+    .finally(() => {
+      engineSubs.forEach((f) => f());
+      activate();
+    });
+  return enginePromise;
+}
+// The engine if it's ready; otherwise null (and starts loading it).
 export function tagsEngine() {
-  if (engine || engineFailed) return engine;
-  try {
-    engine = getEngine();
-    const eye = getState().profile?.eyeColor;
-    if (eye) engine.setEyeColor(eye);
-  } catch (e) {
-    console.warn('3D unavailable', e);
-    engineFailed = true;
-  }
+  if (!engine && !engineFailed) loadEngine();
   return engine;
+}
+const engineState = () => (engine ? 'ready' : engineFailed ? 'failed' : 'loading');
+function useEngineState() {
+  return useSyncExternalStore(
+    (f) => {
+      engineSubs.add(f);
+      loadEngine();
+      return () => engineSubs.delete(f);
+    },
+    engineState
+  );
 }
 
 // ---- speech bubble bus ----
@@ -138,10 +162,11 @@ export function TagsStage(props) {
 function DrawnTagsStage({ mode = 'hero', demo = null, className = '', showBubble = true, bubbleSide = 'top', onTap }) {
   const ref = useRef(null);
   const b = useBubble();
-  const [failed] = useState(() => !tagsEngine());
+  const state = useEngineState();
+  const failed = state === 'failed';
 
   useEffect(() => {
-    if (failed) return;
+    if (state !== 'ready') return;
     const entry = { el: ref.current, mode, demo };
     stack.push(entry);
     activate();
@@ -151,7 +176,7 @@ function DrawnTagsStage({ mode = 'hero', demo = null, className = '', showBubble
       tagsEngine()?.unmount(entry.el);
       activate();
     };
-  }, [mode, demo, failed]);
+  }, [mode, demo, state]);
 
   useEffect(() => {
     const e = tagsEngine();
@@ -161,7 +186,7 @@ function DrawnTagsStage({ mode = 'hero', demo = null, className = '', showBubble
       if (onTap) onTap();
       else if (mode !== 'demo') say('poke');
     });
-  }, [onTap, mode]);
+  }, [onTap, mode, state]);
 
   return (
     <div className={`tags-stage tags-${mode} ${className}`}>

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Sheet, LineChart } from '../components/ui.jsx';
 import { say } from '../tags/TagsStage.jsx';
-import { getExercise } from '../data/exercises.js';
+import { getExercise, useStepsLoaded } from '../data/exercises.js';
 import { useStore } from '../store.js';
 import { historyFor, formatSets } from '../logic/progression.js';
 import { activeOps } from '../logic/actions.js';
@@ -11,6 +11,7 @@ export default function ExerciseSheet({ data, onClose }) {
   const ui = useUI();
   const sessions = useStore((s) => s.sessions);
   const active = useStore((s) => s.active);
+  useStepsLoaded(); // re-render when the step-by-step text arrives
   const ex = data ? getExercise(data.exId) : null;
 
   useEffect(() => {

@@ -14,6 +14,9 @@ import PreviewSheet from './screens/PreviewSheet.jsx';
 import PickerSheet from './screens/PickerSheet.jsx';
 import DemoOverlay from './screens/DemoOverlay.jsx';
 import { MrsCameo } from './tags/MrsCameo.jsx';
+import { createKeepAwake } from './logic/wakeLock.js';
+
+const keepAwake = createKeepAwake();
 
 const UI = createContext(null);
 export const useUI = () => useContext(UI);
@@ -49,6 +52,13 @@ export default function App() {
   useEffect(() => {
     if (active) setShowWorkout(true);
     else setShowWorkout(false);
+  }, [!!active]);
+
+  // Screen stays on for the whole workout, even with the workout screen hidden.
+  useEffect(() => {
+    if (!active) return;
+    keepAwake.start();
+    return () => keepAwake.stop();
   }, [!!active]);
 
   useEffect(() => {
