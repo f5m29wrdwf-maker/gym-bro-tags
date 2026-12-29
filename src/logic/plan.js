@@ -1,6 +1,6 @@
 // Rules-based plan generator: athletic-build programs for an advanced lifter, ~45 min sessions.
 import { CORE, CORE_BY_ID } from '../data/core.js';
-import { fitsEquipment, getExercise } from '../data/exercises.js';
+import { fitsEquipment, getExercise, alternativesFor } from '../data/exercises.js';
 
 let uidN = 0;
 export const uid = () => Date.now().toString(36) + (uidN++).toString(36) + Math.random().toString(36).slice(2, 5);
@@ -230,6 +230,22 @@ export function reshuffleItems(items, mode = 'gym') {
     used.add(id);
     return { ...it, uid: uid(), exId: id };
   });
+}
+
+// One exercise only: a random different pick for the same movement, never one already in the workout.
+// Falls back to the same muscle group, then the big library, so one-of-a-kind lifts still shuffle.
+export function shuffleOne(exId, takenIds = [], mode = 'gym') {
+  const ex = getExercise(exId);
+  if (!ex) return null;
+  const taken = new Set([exId, ...takenIds]);
+  const unit = ex.unit || 'reps';
+  const ok = (e) => !taken.has(e.id) && fitsEquipment(e, mode) && (e.unit || 'reps') === unit;
+  const alt = alternativesFor(exId, mode);
+  for (const pool of [alt.similar, alt.sameGroup, alt.more]) {
+    const ids = pool.filter(ok).map((e) => e.id);
+    if (ids.length) return rnd(ids);
+  }
+  return null;
 }
 
 // ---------------- burner (1 min AMRAP finisher) ----------------

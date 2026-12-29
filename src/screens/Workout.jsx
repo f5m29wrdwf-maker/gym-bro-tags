@@ -9,7 +9,7 @@ import { say } from '../tags/TagsStage.jsx';
 import { mrsCameo, hasMrsPack } from '../tags/mrsPack.js';
 import { Sheet } from '../components/ui.jsx';
 import { toast } from '../components/Toast.jsx';
-import { ChevronDown, Timer, Play, Info, ArrowLeftRight, X, Flame, Check } from 'lucide-react';
+import { ChevronDown, Timer, Play, Info, ArrowLeftRight, X, Flame, Check, Shuffle } from 'lucide-react';
 
 function useElapsed(startedAt) {
   const [now, setNow] = useState(Date.now());
@@ -196,6 +196,18 @@ function ExerciseCard({ it, sessions, mode, active, onCheck }) {
         <div className="ex-actions">
           <button className="icon-btn demo" onClick={() => ui.openDemo(it.exId)} aria-label="How to">
             {ex.demo ? <Play size={17} strokeWidth={1.75} /> : <Info size={18} strokeWidth={1.75} />}
+          </button>
+          <button
+            className="icon-btn"
+            onClick={() => {
+              const r = activeOps.shuffle(it.uid, active.equip || mode);
+              if (!r) return toast(`Nothing else fits for ${ex.name}`);
+              toast(`${ex.name} → ${getExercise(r.exId).name}`, { undo: r.undo });
+              if (Math.random() < 0.5) say('swap');
+            }}
+            aria-label="Shuffle this exercise"
+          >
+            <Shuffle size={17} strokeWidth={1.75} />
           </button>
           <button className="icon-btn" onClick={() => ui.openSwap({ exId: it.exId, mode, onPick: doSwap })} aria-label="Swap exercise">
             <ArrowLeftRight size={17} strokeWidth={1.75} />

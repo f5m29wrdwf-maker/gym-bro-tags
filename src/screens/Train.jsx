@@ -1,14 +1,25 @@
 import { useState } from 'react';
 import { useStore } from '../store.js';
 import { useUI } from '../App.jsx';
-import { PROGRAMS, CARDIO, buildFocus, buildCardio, targetText, lastFocusIds } from '../logic/plan.js';
+import { PROGRAMS, CARDIO, buildFocus, buildCardio, targetText, lastFocusIds, shuffleOne } from '../logic/plan.js';
 import { setProgram, planItemOps, setNextDay, reshuffleDay } from '../logic/actions.js';
 import { lastPerformance, suggest, formatSets } from '../logic/progression.js';
 import { getExercise } from '../data/exercises.js';
 import { GROUPS } from '../data/core.js';
 import { Sheet, Stepper, Seg } from '../components/ui.jsx';
 import { say } from '../tags/TagsStage.jsx';
-import { ArrowUp, ArrowDown, ArrowLeftRight, X } from 'lucide-react';
+import { ArrowUp, ArrowDown, ArrowLeftRight, X, Shuffle } from 'lucide-react';
+import { toast } from '../components/Toast.jsx';
+
+// Shuffle ONE exercise of a plan day; the rest of the day stays put. Undo puts the old one back.
+function shufflePlanItem(day, it, mode) {
+  const id = shuffleOne(it.exId, day.items.map((x) => x.exId), mode);
+  if (!id) return toast(`Nothing else fits for ${getExercise(it.exId).name}`);
+  const ops = planItemOps(day.id);
+  ops.set(it.uid, { exId: id });
+  let used = false;
+  toast(`${getExercise(it.exId).name} → ${getExercise(id).name}`, { undo: () => !used && ((used = true), ops.set(it.uid, { exId: it.exId })) });
+}
 
 export default function Train() {
   const ui = useUI();
@@ -200,9 +211,14 @@ function DayView({ dayId, onClose, onStart, onEdit, onShuffle }) {
                     {it.note ? ` · ${it.note}` : ''}
                   </small>
                   <small className="last">{last ? `Last: ${formatSets(last.sets, ex)}` : 'Last: no history yet'}</small>
-                  <small className="sug">💡 {sug.text}</small>
+                  <small className="sug">{sug.text}</small>
                 </span>
               </button>
+              <div className="ex-actions">
+                <button className="icon-btn" onClick={() => shufflePlanItem(day, it, plan.mode || 'gym')} aria-label="Shuffle this exercise">
+                  <Shuffle size={17} strokeWidth={1.75} />
+                </button>
+              </div>
             </li>
           );
         })}
@@ -210,7 +226,7 @@ function DayView({ dayId, onClose, onStart, onEdit, onShuffle }) {
       <p className="hint">🔥 Ends with an optional 1-minute burner.</p>
       <div className="row-btns">
         <button className="btn" onClick={() => onShuffle(day)}>
-          Shuffle exercises
+          <Shuffle size={16} strokeWidth={1.75} aria-hidden="true" /> Shuffle whole day
         </button>
         <button className="btn ghost" onClick={() => onEdit(day)}>
           Edit day
@@ -249,6 +265,9 @@ function DayEditor({ dayId, onClose }) {
                   </button>
                   <button className="icon-btn" disabled={i === day.items.length - 1} onClick={() => ops.move(it.uid, 1)} aria-label="Move down">
                     <ArrowDown size={17} strokeWidth={1.75} />
+                  </button>
+                  <button className="icon-btn" onClick={() => shufflePlanItem(day, it, mode)} aria-label="Shuffle this exercise">
+                    <Shuffle size={17} strokeWidth={1.75} />
                   </button>
                   <button className="icon-btn" onClick={() => ui.openSwap({ exId: it.exId, mode, onPick: (id) => ops.set(it.uid, { exId: id }) })} aria-label="Swap">
                     <ArrowLeftRight size={17} strokeWidth={1.75} />

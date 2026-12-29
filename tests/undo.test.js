@@ -55,3 +55,17 @@ describe('undo for quick deletes', () => {
     expect(getState().sessions).toHaveLength(3);
   });
 });
+
+describe('shuffle one exercise mid-workout', () => {
+  it('changes only that exercise, and undo brings back the original with its sets', () => {
+    const before = getState().active.items;
+    const { exId, undo } = activeOps.shuffle('a', 'gym');
+    const after = getState().active.items;
+    expect(exId).not.toBe('benchPress');
+    expect(after[0].exId).toBe(exId);
+    expect(after.slice(1)).toEqual(before.slice(1));
+    expect(after[0].sets.every((s) => !s.done)).toBe(true);
+    undo();
+    expect(getState().active.items[0]).toEqual(before[0]);
+  });
+});

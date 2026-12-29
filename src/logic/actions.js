@@ -1,6 +1,6 @@
 // State-changing actions used across screens.
 import { getState, setState, today } from '../store.js';
-import { generatePlan, uid, defaultProgramFor, reshuffleItems, burnerMuscleFor, burnerOptions } from './plan.js';
+import { generatePlan, uid, defaultProgramFor, reshuffleItems, burnerMuscleFor, burnerOptions, shuffleOne } from './plan.js';
 import { lastPerformance, suggest, doneSets } from './progression.js';
 import { getExercise } from '../data/exercises.js';
 import { adaptiveAdjust } from './nutrition.js';
@@ -140,6 +140,20 @@ export const activeOps = {
     updateActive((a) => ({ ...a, items: [...a.items, { ...item, note: '', sets: buildSets(item, s.sessions) }] }));
   },
   burner: (patch) => updateActive((a) => (a.burner ? { ...a, burner: { ...a.burner, ...patch } } : a)),
+  // New random pick for one exercise. Returns { exId, undo } or null when nothing else fits.
+  shuffle: (itemUid, mode) => {
+    const a0 = getState().active;
+    const it = a0?.items.find((x) => x.uid === itemUid);
+    if (!it) return null;
+    const exId = shuffleOne(it.exId, a0.items.map((x) => x.exId), mode);
+    if (!exId) return null;
+    activeOps.swap(itemUid, exId, false);
+    const undo = once(() => {
+      if (getState().active?.id !== a0.id) return;
+      updateActive((a) => ({ ...a, items: a.items.map((x) => (x.uid === itemUid ? it : x)) }));
+    });
+    return { exId, undo };
+  },
   swap: (itemUid, exId, alsoPlan) => {
     const s = getState();
     const a = s.active;

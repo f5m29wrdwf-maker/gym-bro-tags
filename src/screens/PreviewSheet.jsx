@@ -4,10 +4,11 @@ import { useUI } from '../App.jsx';
 import { useStore, getState } from '../store.js';
 import { getExercise } from '../data/exercises.js';
 import { lastPerformance, formatSets } from '../logic/progression.js';
-import { buildFocus, lastFocusIds, targetText, uid } from '../logic/plan.js';
+import { buildFocus, lastFocusIds, targetText, uid, shuffleOne } from '../logic/plan.js';
+import { toast } from '../components/Toast.jsx';
 import { startWorkout } from '../logic/actions.js';
 import { say } from '../tags/TagsStage.jsx';
-import { ArrowLeftRight, X } from 'lucide-react';
+import { ArrowLeftRight, X, Shuffle } from 'lucide-react';
 
 // Review a workout before starting: shuffle, swap or remove exercises (affects this workout only).
 export default function PreviewSheet({ data, onClose }) {
@@ -123,6 +124,17 @@ export default function PreviewSheet({ data, onClose }) {
                 </span>
               </button>
               <div className="ex-actions">
+                <button
+                  className="icon-btn"
+                  aria-label="Shuffle this exercise"
+                  onClick={() => {
+                    const id = shuffleOne(it.exId, items.map((x) => x.exId), eq);
+                    if (!id) return toast(`Nothing else fits for ${ex.name}`);
+                    setItems((xs) => xs.map((x) => (x.uid === it.uid ? { ...x, exId: id } : x)));
+                  }}
+                >
+                  <Shuffle size={17} strokeWidth={1.75} />
+                </button>
                 <button
                   className="icon-btn"
                   aria-label="Swap"
