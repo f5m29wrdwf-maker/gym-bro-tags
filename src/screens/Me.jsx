@@ -7,13 +7,14 @@ import { Seg } from '../components/ui.jsx';
 import { say, tagsEngine } from '../tags/TagsStage.jsx';
 import { usePhotoPack, importPhotoPack, removePhotoPack } from '../tags/photoPack.js';
 import { useMrsPack, importMrsPack, removeMrsPack, mrsCameo } from '../tags/mrsPack.js';
+import { CloudUpload } from 'lucide-react';
+import { toast } from '../components/Toast.jsx';
 
 export default function Me() {
   const profile = useStore((s) => s.profile);
   const lastBackup = useStore((s) => s.lastBackup);
   const sessions = useStore((s) => s.sessions);
   const [f, setF] = useState(toForm(profile));
-  const [msg, setMsg] = useState('');
   const fileRef = useRef(null);
   const packRef = useRef(null);
   const pack = usePhotoPack();
@@ -25,9 +26,8 @@ export default function Me() {
     e.target.value = '';
     if (!file) return;
     const r = await importMrsPack(file);
-    setMsg(r.ok ? `Mrs. Tags loaded ✓ (${r.count} poses)` : r.error);
+    toast(r.ok ? `Mrs. Tags loaded ✓ (${r.count} poses)` : r.error);
     if (r.ok) setTimeout(() => mrsCameo('hello'), 400);
-    setTimeout(() => setMsg(''), 3000);
   };
 
   const loadPack = async (e) => {
@@ -35,20 +35,18 @@ export default function Me() {
     e.target.value = '';
     if (!file) return;
     const r = await importPhotoPack(file);
-    setMsg(r.ok ? `Tags photos loaded ✓ (${r.count} poses)` : r.error);
+    toast(r.ok ? `Tags photos loaded ✓ (${r.count} poses)` : r.error);
     if (r.ok) setTimeout(() => say('Now THAT’S the guy. Look at these arms.', { raw: true, reaction: 'flex' }), 300);
-    setTimeout(() => setMsg(''), 3000);
   };
 
   const save = () => {
     const r = fromForm(f);
-    if (r.error) return setMsg(r.error);
+    if (r.error) return toast(r.error);
     const daysChanged = r.profile.days !== profile.days || r.profile.equipment !== profile.equipment;
     let regenerate = false;
     if (daysChanged) regenerate = window.confirm('Rebuild your plan to match? (Your history stays.)');
     saveProfile(r.profile, { regenerate });
-    setMsg('Saved ✓');
-    setTimeout(() => setMsg(''), 2000);
+    toast('Saved ✓');
   };
 
   const setTags = (patch) => {
@@ -58,7 +56,7 @@ export default function Me() {
 
   const backup = async () => {
     const r = await exportBackup();
-    if (r.ok) setMsg(r.method === 'share' ? 'Backup shared ✓ (choose “Save to Files” → iCloud Drive)' : 'Backup file downloaded ✓');
+    if (r.ok) toast(r.method === 'share' ? 'Backup shared ✓ (choose “Save to Files” → iCloud Drive)' : 'Backup file downloaded ✓');
   };
 
   const restore = async (e) => {
@@ -67,7 +65,7 @@ export default function Me() {
     if (!file) return;
     if (!window.confirm('Restoring replaces everything in the app with the backup. Continue?')) return;
     const r = await importBackup(file);
-    setMsg(r.ok ? `Restored ✓ (${r.sessions} workouts)` : r.error);
+    toast(r.ok ? `Restored ✓ (${r.sessions} workouts)` : r.error);
     if (r.ok && getState().profile) setF(toForm(getState().profile));
   };
 
@@ -144,7 +142,7 @@ export default function Me() {
         </p>
         <p className="small">{lastBackup ? `Last backup: ${days === 0 ? 'today' : `${days} day${days > 1 ? 's' : ''} ago`}` : 'Never backed up.'} · {sessions.length} workouts saved</p>
         <button className="btn primary wide" onClick={backup}>
-          ☁️ Back up to iCloud
+          <CloudUpload size={18} strokeWidth={1.75} aria-hidden="true" className="inline-ic" /> Back up to iCloud
         </button>
         <button className="btn ghost wide" onClick={() => fileRef.current?.click()}>
           Restore from backup file
@@ -160,12 +158,11 @@ export default function Me() {
         </button>
       </div>
 
-      {msg && <div className="toast">{msg}</div>}
 
       <div className="card">
         <h3>About</h3>
         <p className="small muted">
-          Gym Bro Tags v1.8 (updated {typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev'}). Free and open source (MIT). Exercise library: Free Exercise DB (public domain). Pose math: three.js. Calorie targets are estimates, not medical advice.
+          Gym Bro Tags v1.9 (updated {typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev'}). Free and open source (MIT). Exercise library: Free Exercise DB (public domain). Pose math: three.js. Calorie targets are estimates, not medical advice.
         </p>
         <button
           className="btn ghost wide danger-text"

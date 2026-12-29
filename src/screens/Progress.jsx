@@ -6,6 +6,7 @@ import { historyFor, sessionVolume, sessionSetCount, formatSets } from '../logic
 import { getExercise } from '../data/exercises.js';
 import { addWeighin, deleteSession, workoutsThisWeek, weekStreak } from '../logic/actions.js';
 import { say } from '../tags/TagsStage.jsx';
+import { toast } from '../components/Toast.jsx';
 
 const fmtDate = (d) => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
@@ -166,10 +167,9 @@ export default function Progress() {
             <button
               className="btn ghost wide danger-text"
               onClick={() => {
-                if (window.confirm('Delete this workout from your history?')) {
-                  deleteSession(open.id);
-                  setOpen(null);
-                }
+                const undo = deleteSession(open.id);
+                setOpen(null);
+                toast('Workout deleted', { undo });
               }}
             >
               Delete workout

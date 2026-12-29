@@ -8,6 +8,8 @@ import { BURNER_MUSCLES, burnerOptions } from '../logic/plan.js';
 import { say } from '../tags/TagsStage.jsx';
 import { mrsCameo, hasMrsPack } from '../tags/mrsPack.js';
 import { Sheet } from '../components/ui.jsx';
+import { toast } from '../components/Toast.jsx';
+import { ChevronDown, Timer, Play, Info, ArrowLeftRight, X, Flame, Check } from 'lucide-react';
 
 function useElapsed(startedAt) {
   const [now, setNow] = useState(Date.now());
@@ -78,12 +80,12 @@ export default function Workout() {
     <div className="workout">
       <header className="workout-head">
         <button className="btn ghost small" onClick={ui.hideWorkout}>
-          ⌄ Hide
+          <ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" /> Hide
         </button>
         <div className="wh-mid">
           <b>{active.title}</b>
           <span className="muted small">
-            ⏱ {elapsed} · {done}/{total} sets
+            <Timer size={13} strokeWidth={1.75} aria-hidden="true" className="inline-ic" /> <span className="tnum">{elapsed}</span> · {done}/{total} sets
           </span>
         </div>
         <button className="btn primary small" onClick={finish}>
@@ -193,19 +195,19 @@ function ExerciseCard({ it, sessions, mode, active, onCheck }) {
         </button>
         <div className="ex-actions">
           <button className="icon-btn demo" onClick={() => ui.openDemo(it.exId)} aria-label="How to">
-            {ex.demo ? '▶' : 'ⓘ'}
+            {ex.demo ? <Play size={17} strokeWidth={1.75} /> : <Info size={18} strokeWidth={1.75} />}
           </button>
           <button className="icon-btn" onClick={() => ui.openSwap({ exId: it.exId, mode, onPick: doSwap })} aria-label="Swap exercise">
-            ⇄
+            <ArrowLeftRight size={17} strokeWidth={1.75} />
           </button>
           <button
             className="icon-btn"
             onClick={() => {
-              if (window.confirm(`Remove ${ex.name} from this workout?`)) activeOps.removeItem(it.uid);
+              toast(`${ex.name} removed`, { undo: activeOps.removeItem(it.uid) });
             }}
             aria-label="Remove exercise"
           >
-            ✕
+            <X size={18} strokeWidth={1.75} />
           </button>
         </div>
       </div>
@@ -219,7 +221,7 @@ function ExerciseCard({ it, sessions, mode, active, onCheck }) {
         <div>
           <span className="muted">Last time:</span> {last ? <b>{formatSets(last.sets, ex)}</b> : <span className="muted">no history yet</span>}
         </div>
-        <div className="sug">💡 {sug.text}</div>
+        <div className="sug">{sug.text}</div>
       </div>
       <div className="set-grid">
         <span className="sg-h">Set</span>
@@ -235,7 +237,7 @@ function ExerciseCard({ it, sessions, mode, active, onCheck }) {
           + Set
         </button>
         {it.sets.length > 1 && (
-          <button className="btn ghost small" onClick={() => activeOps.removeSet(it.uid, it.sets.length - 1)}>
+          <button className="btn ghost small" onClick={() => toast(`Set ${it.sets.length} removed`, { undo: activeOps.removeSet(it.uid, it.sets.length - 1) })}>
             − Set
           </button>
         )}
@@ -291,7 +293,7 @@ function SetRow({ i, s, it, sug, timed, bwEx, onCheck }) {
         aria-label={`Set ${i + 1} reps`}
       />
       <button className={`check ${s.done ? 'on' : ''}`} onClick={() => onCheck(it, i, s)} aria-label={`Complete set ${i + 1}`}>
-        ✓
+        <Check size={22} strokeWidth={2.5} />
       </button>
     </>
   );
@@ -350,7 +352,7 @@ function BurnerCard({ b, equip }) {
       <section className="ex-card burner collapsed">
         <div className="row-between">
           <div>
-            <div className="eyebrow">🔥 Optional burner</div>
+            <div className="eyebrow"><Flame size={14} strokeWidth={2} aria-hidden="true" className="inline-ic" /> Optional burner</div>
             <b>1 min, as many reps as possible</b>
             <p className="muted small">
               {ex.name}
@@ -369,16 +371,16 @@ function BurnerCard({ b, equip }) {
     <section className="ex-card burner">
       <div className="ex-card-head">
         <div>
-          <div className="eyebrow">🔥 Burner · 1 min AMRAP</div>
+          <div className="eyebrow"><Flame size={14} strokeWidth={2} aria-hidden="true" className="inline-ic" /> Burner · 1 min AMRAP</div>
           <h3>{ex.name}</h3>
         </div>
         <div className="ex-actions">
           <button className="icon-btn demo" onClick={() => ui.openDemo(b.exId)} aria-label="How to">
-            {ex.demo ? '▶' : 'ⓘ'}
+            {ex.demo ? <Play size={17} strokeWidth={1.75} /> : <Info size={18} strokeWidth={1.75} />}
           </button>
           {options.length > 1 && (
             <button className="icon-btn" onClick={nextEx} aria-label="Different burner exercise">
-              ⇄
+              <ArrowLeftRight size={17} strokeWidth={1.75} />
             </button>
           )}
         </div>
@@ -394,7 +396,7 @@ function BurnerCard({ b, equip }) {
         <div>
           <span className="muted">Last burner:</span> {last ? <b>{burnerText(last)}</b> : <span className="muted">none yet. Set the bar.</span>}
         </div>
-        {last && <div className="sug">💡 Beat {last.reps}. That’s the only rule.</div>}
+        {last && <div className="sug">Beat {last.reps}. That’s the only rule.</div>}
       </div>
       {b.logged ? (
         <div className="burner-done">

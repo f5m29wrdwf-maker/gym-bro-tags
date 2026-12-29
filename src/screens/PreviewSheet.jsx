@@ -7,6 +7,7 @@ import { lastPerformance, formatSets } from '../logic/progression.js';
 import { buildFocus, lastFocusIds, targetText, uid } from '../logic/plan.js';
 import { startWorkout } from '../logic/actions.js';
 import { say } from '../tags/TagsStage.jsx';
+import { ArrowLeftRight, X } from 'lucide-react';
 
 // Review a workout before starting: shuffle, swap or remove exercises (affects this workout only).
 export default function PreviewSheet({ data, onClose }) {
@@ -133,10 +134,10 @@ export default function PreviewSheet({ data, onClose }) {
                     })
                   }
                 >
-                  ⇄
+                  <ArrowLeftRight size={17} strokeWidth={1.75} />
                 </button>
                 <button className="icon-btn" aria-label="Remove" onClick={() => setItems((xs) => xs.filter((x) => x.uid !== it.uid))}>
-                  ✕
+                  <X size={18} strokeWidth={1.75} />
                 </button>
               </div>
             </li>

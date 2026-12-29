@@ -8,6 +8,7 @@ import { getExercise } from '../data/exercises.js';
 import { GROUPS } from '../data/core.js';
 import { Sheet, Stepper, Seg } from '../components/ui.jsx';
 import { say } from '../tags/TagsStage.jsx';
+import { ArrowUp, ArrowDown, ArrowLeftRight, X } from 'lucide-react';
 
 export default function Train() {
   const ui = useUI();
@@ -244,16 +245,16 @@ function DayEditor({ dayId, onClose }) {
                 </button>
                 <div className="ex-actions">
                   <button className="icon-btn" disabled={i === 0} onClick={() => ops.move(it.uid, -1)} aria-label="Move up">
-                    ↑
+                    <ArrowUp size={17} strokeWidth={1.75} />
                   </button>
                   <button className="icon-btn" disabled={i === day.items.length - 1} onClick={() => ops.move(it.uid, 1)} aria-label="Move down">
-                    ↓
+                    <ArrowDown size={17} strokeWidth={1.75} />
                   </button>
                   <button className="icon-btn" onClick={() => ui.openSwap({ exId: it.exId, mode, onPick: (id) => ops.set(it.uid, { exId: id }) })} aria-label="Swap">
-                    ⇄
+                    <ArrowLeftRight size={17} strokeWidth={1.75} />
                   </button>
                   <button className="icon-btn danger" onClick={() => ops.remove(it.uid)} aria-label="Remove">
-                    ✕
+                    <X size={18} strokeWidth={1.75} />
                   </button>
                 </div>
               </div>

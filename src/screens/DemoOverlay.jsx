@@ -5,6 +5,7 @@ import { getExercise, useStepsLoaded } from '../data/exercises.js';
 import { stepPics, picsForTips } from '../data/stepPics.js';
 import { useStore } from '../store.js';
 import { activeOps } from '../logic/actions.js';
+import { X } from 'lucide-react';
 
 const KIND = {
   note: { label: '🎬 Heads up', pose: 'point' },
@@ -197,7 +198,7 @@ export default function DemoOverlay({ exId, onClose, onDetails }) {
         <div className="do-grab" />
         <h2>{ex.name}</h2>
         <button className="do-x" onClick={() => close(0)} aria-label="Close demo">
-          ✕
+          <X size={22} strokeWidth={2} />
         </button>
       </header>
 

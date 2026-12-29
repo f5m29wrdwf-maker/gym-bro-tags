@@ -14,6 +14,7 @@ import PreviewSheet from './screens/PreviewSheet.jsx';
 import PickerSheet from './screens/PickerSheet.jsx';
 import DemoOverlay from './screens/DemoOverlay.jsx';
 import { MrsCameo } from './tags/MrsCameo.jsx';
+import { Toaster } from './components/Toast.jsx';
 import { createKeepAwake } from './logic/wakeLock.js';
 
 const keepAwake = createKeepAwake();
@@ -144,6 +145,7 @@ export default function App() {
           setExercise({ exId, ctx: {} });
         }}
       />
+      <Toaster inWorkout={!!(workoutOpen || summary)} />
       <MrsCameo />
       {sheetOpen ? <div className="sheet-lock" /> : null}
     </UI.Provider>

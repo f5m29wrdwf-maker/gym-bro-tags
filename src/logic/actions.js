@@ -57,6 +57,14 @@ export function planItemOps(dayId) {
   };
 }
 
+const insertAt = (arr, i, x) => [...arr.slice(0, i), x, ...arr.slice(i)];
+const once = (f) => {
+  let used = false;
+  return () => {
+    if (!used) (used = true), f();
+  };
+};
+
 // ---------- workouts ----------
 function buildSets(item, sessions) {
   const last = lastPerformance(sessions, item.exId);
@@ -103,8 +111,27 @@ export const activeOps = {
         return { ...it, sets: [...it.sets, { w: prev.w, r: '', done: false }] };
       }),
     })),
-  removeSet: (itemUid, idx) => updateActive((a) => ({ ...a, items: a.items.map((it) => (it.uid === itemUid ? { ...it, sets: it.sets.filter((_, i) => i !== idx) } : it)) })),
-  removeItem: (itemUid) => updateActive((a) => ({ ...a, items: a.items.filter((it) => it.uid !== itemUid) })),
+  // Both removes return an undo function that puts the thing back where it was,
+  // keeping anything logged in between. Undo is ignored once that workout is over.
+  removeSet: (itemUid, idx) => {
+    const a0 = getState().active;
+    const gone = a0?.items.find((it) => it.uid === itemUid)?.sets[idx];
+    updateActive((a) => ({ ...a, items: a.items.map((it) => (it.uid === itemUid ? { ...it, sets: it.sets.filter((_, i) => i !== idx) } : it)) }));
+    return once(() => {
+      if (!gone || getState().active?.id !== a0.id) return;
+      updateActive((a) => ({ ...a, items: a.items.map((it) => (it.uid === itemUid ? { ...it, sets: insertAt(it.sets, idx, gone) } : it)) }));
+    });
+  },
+  removeItem: (itemUid) => {
+    const a0 = getState().active;
+    const idx = a0?.items.findIndex((it) => it.uid === itemUid) ?? -1;
+    const gone = a0?.items[idx];
+    updateActive((a) => ({ ...a, items: a.items.filter((it) => it.uid !== itemUid) }));
+    return once(() => {
+      if (!gone || getState().active?.id !== a0.id) return;
+      updateActive((a) => (a.items.some((it) => it.uid === itemUid) ? a : { ...a, items: insertAt(a.items, idx, gone) }));
+    });
+  },
   addItem: (exId) => {
     const s = getState();
     const ex = getExercise(exId);
@@ -168,7 +195,13 @@ export function discardWorkout() {
 }
 
 export function deleteSession(id) {
+  const all = getState().sessions;
+  const idx = all.findIndex((x) => x.id === id);
+  const gone = all[idx];
   setState((s) => ({ ...s, sessions: s.sessions.filter((x) => x.id !== id) }));
+  return once(() => {
+    if (gone) setState((s) => (s.sessions.some((x) => x.id === id) ? s : { ...s, sessions: insertAt(s.sessions, idx, gone) }));
+  });
 }
 
 // ---------- weigh-ins ----------

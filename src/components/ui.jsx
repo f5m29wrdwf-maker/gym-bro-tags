@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { X } from 'lucide-react';
 
 export function Sheet({ open, onClose, title, children, full = false, footer }) {
   const [dy, setDy] = useState(0);
@@ -27,7 +28,7 @@ export function Sheet({ open, onClose, title, children, full = false, footer }) 
           <div className="sheet-grab" />
           <h3>{title}</h3>
           <button className="icon-btn" onClick={onClose} aria-label="Close">
-            ✕
+            <X size={18} strokeWidth={1.75} />
           </button>
         </div>
         <div className="sheet-body">{children}</div>
